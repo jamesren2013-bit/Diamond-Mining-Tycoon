@@ -1,0 +1,3177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Idle Diamond Tycoon</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@600;700;800;900&family=Nunito:wght@700;800&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas#game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* =========================================================================
+       CENTERED FLOATING GLASSMORPHIC TOP HUD
+       ========================================================================= */
+    #top-hud {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      max-width: calc(100vw - 124px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    #top-hud::-webkit-scrollbar { display: none; }
+
+    .hud-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      letter-spacing: -0.01em;
+    }
+
+    .coin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fde047, #d97706);
+      color: #451a03;
+      font-size: 10px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #ffffff;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .hud-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .hud-btn:active { transform: translateY(1px); }
+
+    .hud-btn.lab {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 1px solid rgba(186, 230, 253, 0.55);
+    }
+
+    .hud-btn.trade {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      border: 1px solid rgba(187, 247, 208, 0.55);
+    }
+
+    .notif-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fde047;
+      box-shadow: 0 0 6px #fde047;
+    }
+
+    /* =========================================================================
+       CLEAN GLASSMORPHIC MODALS (WORLD GLOBE, INTERACTIVE LAB, TRADE, TRIVIA)
+       ========================================================================= */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 24, 0.74);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      background: #111827;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      color: #f8fafc;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      animation: modalPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes modalPop {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: #1e293b;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .modal-head h3 {
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-close {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .btn-close:hover { background: #ef4444; color: #fff; border-color: #ef4444; }
+
+    .modal-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 84vh;
+      overflow-y: auto;
+    }
+
+    .globe-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .checklist-card {
+      width: 100%;
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .checklist-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #7dd3fc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .check-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .check-row-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .check-bar-bg {
+      height: 6px;
+      border-radius: 999px;
+      background: #0f172a;
+      overflow: hidden;
+    }
+
+    .check-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.25s ease;
+    }
+
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 10px 14px;
+      background: #0f172a;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .seg-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(30, 41, 59, 0.75);
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .seg-btn.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .seg-btn.certified {
+      border-color: rgba(74, 222, 128, 0.55);
+      color: #86efac;
+    }
+    .seg-btn.active.certified {
+      background: #15803d;
+      border-color: #4ade80;
+      color: #fff;
+    }
+
+    .diagram-canvas {
+      width: 100%;
+      height: 215px;
+      border-radius: 14px;
+      background: #0b1120;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    .diagram-canvas:active { cursor: grabbing; }
+
+    .info-banner {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.92);
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      line-height: 1.5;
+    }
+
+    .sd-box {
+      background: #1e293b;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sd-labels { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; }
+    .sd-track { height: 7px; border-radius: 999px; background: #ef4444; overflow: hidden; }
+    .sd-fill { height: 100%; background: #22c55e; transition: width 0.3s ease; }
+
+    .offers-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+
+    .refresh-offers-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .refresh-offers-btn:hover { background: rgba(56, 189, 248, 0.28); }
+
+    .offer-card {
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 13px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .offer-card.good { border-color: rgba(74, 222, 128, 0.48); }
+    .offer-card.bad { border-color: rgba(248, 113, 113, 0.48); }
+
+    .offer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .offer-buyer {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .offer-badge {
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .offer-badge.good { background: rgba(34, 197, 94, 0.22); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.45); }
+    .offer-badge.bad { background: rgba(239, 68, 68, 0.22); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.45); }
+
+    .offer-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .offer-accept-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #ffffff;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      transition: filter 0.12s ease, transform 0.1s ease;
+    }
+    .offer-accept-btn.good {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+    }
+    .offer-accept-btn.bad {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+    }
+    .offer-accept-btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .offer-accept-btn:disabled {
+      background: #334155;
+      border-color: #475569;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .sell-all-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      border: 1px solid #4ade80;
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.35);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .sell-all-btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .sell-all-btn:disabled {
+      background: #334155;
+      border-color: #475569;
+      color: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .quiz-q {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.45;
+      padding: 12px;
+      background: #1e293b;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .quiz-opt {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+    }
+    .quiz-opt:hover:not(:disabled) { background: rgba(56, 189, 248, 0.18); border-color: #38bdf8; }
+    .quiz-opt.correct { background: rgba(34, 197, 94, 0.25); border-color: #22c55e; }
+    .quiz-opt.wrong { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; }
+
+    @keyframes modalShake {
+      0%, 100% { transform: translateX(0); }
+      25%, 75% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+    }
+    .shake-card { animation: modalShake 0.28s ease; }
+
+    .finale-banner {
+      background: linear-gradient(135deg, rgba(253, 224, 71, 0.18), rgba(56, 189, 248, 0.2));
+      border: 1px solid rgba(253, 224, 71, 0.55);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- FLOATING TOP GLASSMORPHIC PILL HUD -->
+    <div id="top-hud">
+      <div class="hud-chip"><span class="coin-dot">$</span><span id="hud-cash">65</span></div>
+      <div class="hud-chip"><span>💎</span><span id="hud-carats">126 ct</span></div>
+      <div class="hud-chip"><span id="hud-trend" style="color:#4ade80;">▲</span><span id="hud-spot">$1.36/ct</span></div>
+      <div class="hud-chip" id="hud-wage-chip" title="Operating Wages Paid & Cost Rate"><span style="color:#f87171;">💸</span><span id="hud-wages">-$0</span></div>
+      <button class="hud-btn lab" id="btn-open-lab">🔬 <span id="hud-lab-text">4Cs Lab</span><span class="notif-dot" id="lab-notif"></span></button>
+      <button class="hud-btn trade" id="btn-open-trade">🏛️ Trade<span class="notif-dot"></span></button>
+    </div>
+
+    <!-- MAIN 2.5D VECTOR GAME CANVAS -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- MODAL 1: INTERACTIVE CIRCULAR ILLUSTRATED GLOBE & PROGRESSION GATE -->
+    <div class="modal-overlay" id="modal-map">
+      <div class="modal-card" style="max-width:460px;">
+        <div class="modal-head">
+          <h3>🌍 World Atlas — Select Destination</h3>
+          <button class="btn-close" id="close-map">✕</button>
+        </div>
+        <div class="modal-body globe-wrap">
+          <canvas id="c-atlas" width="380" height="380" style="width:100%;max-width:310px;aspect-ratio:1/1;border-radius:50%;cursor:pointer;box-shadow:0 0 42px rgba(56,189,248,0.32), inset 0 0 24px rgba(0,0,0,0.6);"></canvas>
+          <div class="checklist-card" id="atlas-checklist"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 2: INTERACTIVE GEMOLOGY DIAGRAM MINI-GAMES -->
+    <div class="modal-overlay" id="modal-lab">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="lab-modal-title">🔬 4Cs Interactive Lab</h3>
+          <span class="badge-pill" id="lab-bonus-badge">+0% Sale Bonus</span>
+          <button class="btn-close" id="close-lab">✕</button>
+        </div>
+        <div class="seg-tabs" id="lab-tabs"></div>
+        <div class="modal-body" id="lab-body"></div>
+      </div>
+    </div>
+
+    <!-- MODAL 3: SUPPLY & DEMAND TRADE EXCHANGE -->
+    <div class="modal-overlay" id="modal-trade">
+      <div class="modal-card" style="max-width:480px;">
+        <div class="modal-head">
+          <h3 id="trade-modal-title">🏛️ Diamond Exchange — Spot Market</h3>
+          <button class="btn-close" id="close-trade">✕</button>
+        </div>
+        <div class="modal-body" id="trade-body"></div>
+      </div>
+    </div>
+
+    <!-- MODAL 4: UPGRADE VERIFICATION TRIVIA -->
+    <div class="modal-overlay" id="modal-upgrade">
+      <div class="modal-card" id="upgrade-card" style="max-width:430px;">
+        <div class="modal-head">
+          <h3 id="upg-title">⚒️ Upgrade Verification</h3>
+          <button class="btn-close" id="close-upgrade">✕</button>
+        </div>
+        <div class="modal-body" id="upg-body"></div>
+      </div>
+    </div>
+
+    <!-- MODAL 5: CLOUD WORLD MASTERY / GRAND FINALE -->
+    <div class="modal-overlay" id="modal-finale">
+      <div class="modal-card" style="max-width:460px;">
+        <div class="modal-head">
+          <h3>🏆 Grand Diamond Tycoon Mastery!</h3>
+          <button class="btn-close" id="close-finale">✕</button>
+        </div>
+        <div class="modal-body" id="finale-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * IDLE DIAMOND TYCOON — PRODUCTION VANILLA ES6+ ENGINE
+     * ============================================================================
+     * Architecture Overview:
+     * 1. Clamped Delta-Time Loop: requestAnimationFrame computes dt = Math.min(..., 0.1)
+     *    so physics, timers, and both simultaneous worlds stay frame-rate independent.
+     * 2. Zero-Allocation Object Pools: Pre-allocated ring buffers for particles and
+     *    floating cash/carat popups eliminate Garbage Collection micro-stutters.
+     * 3. Offscreen Texture Baking: Stratified brown alluvial soil and deep-slate
+     *    kimberlite/basalt rock patterns are generated once onto 256x256 offscreen
+     *    canvases and tiled via ctx.createPattern() at 60+ FPS.
+     * 4. Unified 2D Camera Transform: ctx.translate(0, -scroll) shifts sky, surface
+     *    towers, articulated workers, vertical shaft, and deep tunnels together while
+     *    fixed screen-space HUD and the top-right Atlas globe stay pinned.
+     * 5. Progression Gates:
+     *    - Cloud World Unlock Gate: Earth Cash >= $10,000, Earth Vault >= 1,000 ct,
+     *      and all 4 Earth 4Cs Lab interactive diagrams certified.
+     *    - Cloud World Mastery Finale: Cloud Cash >= $50,000, Cloud Vault >= 5,000 ct,
+     *      and all 4 Cloud Lab Science interactive diagrams certified -> awards 2x
+     *      Grand Tycoon Multiplier across both worlds.
+     * ============================================================================
+     */
+
+    const SUFFIXES = ["", "K", "M", "B", "T", "Qa"];
+    function fmt(n) {
+      const sign = n < 0 ? "-" : "";
+      const abs = Math.abs(n);
+      if (abs < 1000) return sign + Math.floor(abs).toString();
+      const t = Math.min(Math.floor(Math.log10(abs) / 3), SUFFIXES.length - 1);
+      const s = abs / Math.pow(10, t * 3);
+      return sign + s.toFixed(s < 10 ? 2 : 1) + SUFFIXES[t];
+    }
+
+    // --------------------------------------------------------------------------
+    // 1. ZERO-ALLOCATION OBJECT POOLS (PARTICLES & FLOATING NUMBERS)
+    // --------------------------------------------------------------------------
+    class ObjectPool {
+      constructor(size, factory) {
+        this.items = Array.from({ length: size }, factory);
+        this.cursor = 0;
+      }
+      spawn(initFn) {
+        for (let i = 0; i < this.items.length; i++) {
+          const idx = (this.cursor + i) % this.items.length;
+          const item = this.items[idx];
+          if (!item.active) {
+            item.active = true;
+            this.cursor = (idx + 1) % this.items.length;
+            initFn(item);
+            return item;
+          }
+        }
+        const fallback = this.items[this.cursor];
+        this.cursor = (this.cursor + 1) % this.items.length;
+        fallback.active = true;
+        initFn(fallback);
+        return fallback;
+      }
+      updateAndDraw(dt, fn) {
+        for (let i = 0; i < this.items.length; i++) {
+          const item = this.items[i];
+          if (item.active) fn(item, dt);
+        }
+      }
+    }
+
+    const particlePool = new ObjectPool(140, () => ({
+      active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, size: 3, color: "#38bdf8"
+    }));
+
+    const floatingPool = new ObjectPool(48, () => ({
+      active: false, x: 0, y: 0, vy: -36, life: 0, maxLife: 1.1, text: "", color: "#fde047"
+    }));
+
+    function spawnBurst(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        particlePool.spawn((p) => {
+          const ang = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+          const spd = 45 + Math.random() * 110;
+          p.x = x;
+          p.y = y;
+          p.vx = Math.cos(ang) * spd + (Math.random() - 0.5) * 40;
+          p.vy = Math.sin(ang) * spd;
+          p.life = 0;
+          p.maxLife = 0.45 + Math.random() * 0.35;
+          p.size = 2.5 + Math.random() * 3;
+          p.color = color;
+        });
+      }
+    }
+
+    function spawnFloat(x, y, text, color = "#fde047") {
+      floatingPool.spawn((f) => {
+        f.x = x;
+        f.y = y;
+        f.vy = -34;
+        f.life = 0;
+        f.maxLife = 1.05;
+        f.text = text;
+        f.color = color;
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 2. SIMULTANEOUS DUAL-WORLD SIMULATION STATE & PROGRESSION GATES
+    // --------------------------------------------------------------------------
+    function createWorldState(id, title, shaftNames, certKeys) {
+      const certified = {};
+      certKeys.forEach((k) => { certified[k] = false; });
+
+      return {
+        id,
+        title,
+        cash: id === "earth" ? 65 : 320,
+        wagesPaid: 0,
+        revenueEarned: 0,
+        scrollY: 0,
+        certified,
+        elevator: {
+          level: 1,
+          upgradeCost: id === "earth" ? 25 : 120,
+          yOffset: 0,
+          targetYOffset: 0,
+          load: 0,
+          hopperCarats: id === "earth" ? 45 : 30,
+          capacity: 60,
+          speed: 145,
+          state: "IDLE", // IDLE | DESCENDING | LOADING | ASCENDING | UNLOADING
+          targetShaft: 0,
+          timer: 0,
+          hasManager: false,
+          managerCost: id === "earth" ? 60 : 280
+        },
+        warehouse: {
+          level: 1,
+          upgradeCost: id === "earth" ? 25 : 120,
+          x: 240,
+          load: 0,
+          capacity: 80,
+          speed: 150,
+          state: "IDLE", // IDLE | LOADING | TO_WAREHOUSE | TO_ELEVATOR
+          timer: 0,
+          hasManager: false,
+          managerCost: id === "earth" ? 60 : 280
+        },
+        vault: {
+          carats: id === "earth" ? 126 : 80
+        },
+        shafts: [
+          {
+            name: shaftNames[0],
+            unlocked: true,
+            unlockCost: 0,
+            level: 1,
+            upgradeCost: id === "earth" ? 15 : 85,
+            crateCarats: id === "earth" ? 56 : 40,
+            hasManager: false,
+            managerCost: id === "earth" ? 40 : 180,
+            minerX: 110,
+            minerState: "WALK_TO_WALL",
+            mineTimer: 0,
+            carry: 0,
+            walkPhase: 0
+          },
+          {
+            name: shaftNames[1],
+            unlocked: false,
+            unlockCost: id === "earth" ? 250 : 1200,
+            level: 1,
+            upgradeCost: id === "earth" ? 140 : 650,
+            crateCarats: 0,
+            hasManager: false,
+            managerCost: id === "earth" ? 180 : 800,
+            minerX: 110,
+            minerState: "IDLE",
+            mineTimer: 0,
+            carry: 0,
+            walkPhase: 0
+          },
+          {
+            name: shaftNames[2],
+            unlocked: false,
+            unlockCost: id === "earth" ? 1400 : 6500,
+            level: 1,
+            upgradeCost: id === "earth" ? 750 : 3400,
+            crateCarats: 0,
+            hasManager: false,
+            managerCost: id === "earth" ? 900 : 4000,
+            minerX: 110,
+            minerState: "IDLE",
+            mineTimer: 0,
+            carry: 0,
+            walkPhase: 0
+          },
+          {
+            name: shaftNames[3],
+            unlocked: false,
+            unlockCost: id === "earth" ? 8500 : 24000,
+            level: 1,
+            upgradeCost: id === "earth" ? 4200 : 12000,
+            crateCarats: 0,
+            hasManager: false,
+            managerCost: id === "earth" ? 5000 : 15000,
+            minerX: 110,
+            minerState: "IDLE",
+            mineTimer: 0,
+            carry: 0,
+            walkPhase: 0
+          }
+        ]
+      };
+    }
+
+    const WORLDS = {
+      earth: createWorldState(
+        "earth",
+        "Natural Earth Mine",
+        ["Surface Vein", "Kimberlite Pipe", "Upper Mantle", "Deep Craton"],
+        ["cut", "color", "clarity", "carat"]
+      ),
+      cloud: createWorldState(
+        "cloud",
+        "Cloud World Sky Facility",
+        ["Cirrus Seed Chamber", "CVD Methane Reactor", "HPHT Anvil Press", "Type IIa Ion Vault"],
+        ["hpht", "cvd", "type2a", "real"]
+      )
+    };
+
+    const CLOUD_UNLOCK_REQ = { cash: 10000, carats: 1000, pillars: 4 };
+    const CLOUD_FINISH_REQ = { cash: 50000, carats: 5000, pillars: 4 };
+
+    const BUYER_ARCHETYPES = {
+      good: [
+        { buyer: "Royal Antwerp Syndicate", tag: "High-Purity Auction" },
+        { buyer: "Geneva Horology Maison", tag: "Precision Cut Order" },
+        { buyer: "Crown Sovereign Jeweler", tag: "Collector Reserve" },
+        { buyer: "Tokyo Ginza Atelier", tag: "Spot Surge Bid" }
+      ],
+      bad: [
+        { buyer: "Quick-Cash Pawn Broker", tag: "Predatory 45% Haircut" },
+        { buyer: "Distressed Liquidation Desk", tag: "Below-Cost Lowball" },
+        { buyer: "Cut-Rate Bulk Wholesaler", tag: "Heavy Clearing Fee" },
+        { buyer: "Margin-Call Repo Buyer", tag: "Emergency Dump Rate" }
+      ]
+    };
+
+    const STATE = {
+      time: 0,
+      dt: 0.016,
+      activeWorldId: "earth",
+      cloudUnlocked: false,
+      cloudCompleted: false,
+      market: {
+        spotPrice: 1.36,
+        trendUp: true,
+        demandPct: 68,
+        timer: 0,
+        offerTimer: 22,
+        offers: [],
+        history: [1.22, 1.25, 1.21, 1.28, 1.31, 1.29, 1.34, 1.32, 1.35, 1.33, 1.37, 1.36]
+      }
+    };
+
+    function getMinerWage(worldObj, shaftIdx, level) {
+      const worldMult = worldObj.id === "cloud" ? 3.2 : 1;
+      // Fixed base wage per shaft tier: upgrading level never increases operating wage
+      return Math.max(4, Math.round((5 + shaftIdx * 14) * worldMult));
+    }
+
+    function getElevatorWage(worldObj, level) {
+      const worldMult = worldObj.id === "cloud" ? 3.2 : 1;
+      // Fixed low operating wage regardless of Elevator upgrade level
+      return Math.max(4, Math.round(4 * worldMult));
+    }
+
+    function getWarehouseWage(worldObj, level) {
+      const worldMult = worldObj.id === "cloud" ? 3.2 : 1;
+      // Fixed low operating wage regardless of Warehouse upgrade level
+      return Math.max(5, Math.round(5 * worldMult));
+    }
+
+    function estimateAvgCaratCost(worldObj) {
+      const baseCost = worldObj.id === "cloud" ? 2.15 : 1.32;
+      return Number((baseCost * (1 + countCertified(worldObj) * 0.08)).toFixed(2));
+    }
+
+    function buildSingleOffer(forceGood) {
+      const w = currentWorld();
+      const spot = getEffectiveSpotPrice();
+      const vaultCt = Math.max(20, Math.floor(w.vault.carats));
+      const isGood = forceGood !== undefined ? forceGood : Math.random() > 0.45;
+      const pool = isGood ? BUYER_ARCHETYPES.good : BUYER_ARCHETYPES.bad;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+
+      // Multiplier relative to Spot Price: Good (+35% to +85%), Bad (-48% to -72%)
+      const mult = isGood
+        ? 1.35 + Math.random() * 0.50
+        : 0.28 + Math.random() * 0.24;
+
+      const offerPrice = Number(Math.max(0.20, spot * mult).toFixed(2));
+      const pctDiff = Math.round((mult - 1) * 100);
+
+      // Broker & export clearing fee deducted on settlement (heavier on bad offers)
+      const clearingFeeRate = isGood ? 0.06 : 0.18;
+      const mode = Math.random();
+      let qty = 25;
+      if (mode < 0.35) {
+        qty = Math.max(15, Math.min(vaultCt, Math.round(vaultCt * 0.4)));
+      } else if (mode < 0.72) {
+        qty = Math.max(25, Math.min(vaultCt, Math.round(vaultCt * 0.75)));
+      } else {
+        qty = Math.max(30, vaultCt);
+      }
+
+      return {
+        id: Math.random().toString(36).slice(2, 9),
+        buyer: pick.buyer,
+        tag: pick.tag,
+        isGood,
+        qty,
+        offerPrice,
+        pctDiff,
+        clearingFeeRate
+      };
+    }
+
+    function generateMarketOffers() {
+      // Always guarantee at least 1 good offer and 1 bad trap offer among the 3 contracts
+      STATE.market.offers = [
+        buildSingleOffer(true),
+        buildSingleOffer(false),
+        buildSingleOffer(Math.random() > 0.45)
+      ];
+      STATE.market.offerTimer = 22;
+    }
+
+    function currentWorld() {
+      return WORLDS[STATE.activeWorldId] || WORLDS.earth;
+    }
+
+    function countCertified(worldObj) {
+      return Object.values(worldObj.certified).filter(Boolean).length;
+    }
+
+    function canUnlockCloud() {
+      const e = WORLDS.earth;
+      return (
+        e.cash >= CLOUD_UNLOCK_REQ.cash &&
+        e.vault.carats >= CLOUD_UNLOCK_REQ.carats &&
+        countCertified(e) >= CLOUD_UNLOCK_REQ.pillars
+      );
+    }
+
+    function canFinishCloud() {
+      const c = WORLDS.cloud;
+      return (
+        STATE.cloudUnlocked &&
+        c.cash >= CLOUD_FINISH_REQ.cash &&
+        c.vault.carats >= CLOUD_FINISH_REQ.carats &&
+        countCertified(c) >= CLOUD_FINISH_REQ.pillars
+      );
+    }
+
+    function getEffectiveSpotPrice() {
+      const totalCerts = countCertified(WORLDS.earth) + countCertified(WORLDS.cloud);
+      const labMult = 1 + totalCerts * 0.15; // +15% per certified pillar (up to +120%)
+      const finaleMult = STATE.cloudCompleted ? 2.0 : 1.0;
+      return Number((STATE.market.spotPrice * labMult * finaleMult).toFixed(2));
+    }
+
+    // --------------------------------------------------------------------------
+    // 3. CANVAS SETUP, RESPONSIVE METRICS & OFFSCREEN TERRAIN TEXTURES
+    // --------------------------------------------------------------------------
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    let dirtPattern = null;
+    let rockPattern = null;
+
+    function buildTerrainPatterns(targetCtx) {
+      // Offscreen 256x256 stratified alluvial soil tile
+      const dirtTile = document.createElement("canvas");
+      dirtTile.width = 256;
+      dirtTile.height = 256;
+      const dg = dirtTile.getContext("2d");
+      dg.fillStyle = "#5c3a21";
+      dg.fillRect(0, 0, 256, 256);
+
+      dg.fillStyle = "rgba(38, 22, 11, 0.35)";
+      for (let y = 0; y < 256; y += 32) {
+        dg.fillRect(0, y, 256, 12);
+      }
+
+      let seed = 4242;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      for (let i = 0; i < 140; i++) {
+        const px = rand() * 256;
+        const py = rand() * 256;
+        const r = 1.6 + rand() * 3.2;
+        dg.fillStyle = rand() > 0.48 ? "#784b2a" : "#3f2614";
+        dg.beginPath();
+        dg.arc(px, py, r, 0, Math.PI * 2);
+        dg.fill();
+      }
+      dirtPattern = targetCtx.createPattern(dirtTile, "repeat");
+
+      // Offscreen 256x256 deep-slate kimberlite/basalt block tile
+      const rockTile = document.createElement("canvas");
+      rockTile.width = 256;
+      rockTile.height = 256;
+      const rg = rockTile.getContext("2d");
+      rg.fillStyle = "#1e293b";
+      rg.fillRect(0, 0, 256, 256);
+
+      for (let gx = 0; gx < 256; gx += 32) {
+        for (let gy = 0; gy < 256; gy += 32) {
+          const v = rand();
+          rg.fillStyle = v > 0.65 ? "#273549" : v < 0.3 ? "#151e2d" : "#1e293b";
+          rg.fillRect(gx + 1, gy + 1, 30, 30);
+          if (rand() > 0.88) {
+            rg.fillStyle = "rgba(125, 211, 252, 0.25)";
+            rg.fillRect(gx + 12, gy + 12, 5, 5);
+          }
+        }
+      }
+      rockPattern = targetCtx.createPattern(rockTile, "repeat");
+    }
+
+    function getMetrics() {
+      const groundY = Math.max(215, Math.min(275, H * 0.34));
+      const elevW = 72;
+      const whW = 78;
+      const elevX = Math.max(44, W * 0.14);
+      const whX = Math.min(W - whW - 48, Math.max(elevX + elevW + 140, W * 0.72));
+      const shaftStartX = elevX + elevW + 18;
+      const shaftW = Math.max(260, whX + whW - shaftStartX);
+      const firstShaftY = groundY + 46;
+      const shaftGap = 112;
+      return { groundY, elevX, elevW, whX, whW, shaftStartX, shaftW, firstShaftY, shaftGap };
+    }
+
+    // --------------------------------------------------------------------------
+    // 4. SPATIAL AABB HIT-BOX REGISTRY (WORLD-TO-SCREEN & SCREEN-SPACE)
+    // --------------------------------------------------------------------------
+    let hitBoxes = [];
+    function registerHitBox(x, y, w, h, action) {
+      hitBoxes.push({ x, y, w, h, action });
+    }
+    function registerWorldHitBox(wx, wy, w, h, scroll, action) {
+      hitBoxes.push({ x: wx, y: wy - scroll, w, h, action });
+    }
+
+    // --------------------------------------------------------------------------
+    // 5. CIRCULAR ILLUSTRATED WORLD ATLAS & PROGRESSION GATE
+    // --------------------------------------------------------------------------
+    let atlasPins = [];
+
+    function openWorldAtlas() {
+      renderAtlasChecklist();
+      drawWorldAtlasCanvas();
+      document.getElementById("modal-map").classList.add("open");
+    }
+
+    document.getElementById("close-map").addEventListener("click", () => {
+      document.getElementById("modal-map").classList.remove("open");
+    });
+
+    function renderAtlasChecklist() {
+      const e = WORLDS.earth;
+      const c = WORLDS.cloud;
+      const box = document.getElementById("atlas-checklist");
+      if (!box) return;
+
+      if (!STATE.cloudUnlocked) {
+        const cashPct = Math.min(100, (e.cash / CLOUD_UNLOCK_REQ.cash) * 100);
+        const ctPct = Math.min(100, (e.vault.carats / CLOUD_UNLOCK_REQ.carats) * 100);
+        const certCount = countCertified(e);
+        const labPct = Math.min(100, (certCount / CLOUD_UNLOCK_REQ.pillars) * 100);
+        const ready = canUnlockCloud();
+
+        box.innerHTML = `
+          <div class="checklist-title">
+            <span>☁️ Cloud World Unlock Requirements</span>
+            <span style="color:${ready ? "#4ade80" : "#fbbf24"};">${ready ? "READY TO LAUNCH!" : "LOCKED"}</span>
+          </div>
+          <div class="check-row">
+            <div class="check-row-top"><span>Earth Cash</span><span>$${fmt(Math.max(0, e.cash))} / $${fmt(CLOUD_UNLOCK_REQ.cash)}</span></div>
+            <div class="check-bar-bg"><div class="check-bar-fill" style="width:${cashPct}%;"></div></div>
+          </div>
+          <div class="check-row">
+            <div class="check-row-top"><span>Earth Vault Carats</span><span>${fmt(e.vault.carats)} / ${fmt(CLOUD_UNLOCK_REQ.carats)} ct</span></div>
+            <div class="check-bar-bg"><div class="check-bar-fill" style="width:${ctPct}%;"></div></div>
+          </div>
+          <div class="check-row">
+            <div class="check-row-top"><span>4Cs Interactive Diagrams Certified</span><span>${certCount} / ${CLOUD_UNLOCK_REQ.pillars}</span></div>
+            <div class="check-bar-bg"><div class="check-bar-fill" style="width:${labPct}%;"></div></div>
+          </div>
+          ${
+            ready
+              ? `<button class="sell-all-btn" id="btn-launch-cloud" style="margin-top:4px;">🚀 Unlock & Travel to Cloud World</button>`
+              : `<div style="font-size:11px;color:#94a3b8;text-align:center;margin-top:2px;">Click a glowing pin on the globe above to travel between unlocked worlds.</div>`
+          }
+        `;
+        const launchBtn = document.getElementById("btn-launch-cloud");
+        if (launchBtn) {
+          launchBtn.addEventListener("click", () => {
+            STATE.cloudUnlocked = true;
+            STATE.activeWorldId = "cloud";
+            generateMarketOffers();
+            updateTopHud();
+            document.getElementById("modal-map").classList.remove("open");
+          });
+        }
+      } else {
+        const cashPct = Math.min(100, (c.cash / CLOUD_FINISH_REQ.cash) * 100);
+        const ctPct = Math.min(100, (c.vault.carats / CLOUD_FINISH_REQ.carats) * 100);
+        const certCount = countCertified(c);
+        const labPct = Math.min(100, (certCount / CLOUD_FINISH_REQ.pillars) * 100);
+
+        box.innerHTML = `
+          <div class="checklist-title">
+            <span>🏆 Cloud World Synthesis Mastery</span>
+            <span style="color:${STATE.cloudCompleted ? "#fde047" : "#38bdf8"};">${STATE.cloudCompleted ? "2× MASTERED!" : "ACTIVE"}</span>
+          </div>
+          <div class="check-row">
+            <div class="check-row-top"><span>Cloud Cash</span><span>$${fmt(Math.max(0, c.cash))} / $${fmt(CLOUD_FINISH_REQ.cash)}</span></div>
+            <div class="check-bar-bg"><div class="check-bar-fill" style="width:${cashPct}%;"></div></div>
+          </div>
+          <div class="check-row">
+            <div class="check-row-top"><span>Cloud Vault Carats</span><span>${fmt(c.vault.carats)} / ${fmt(CLOUD_FINISH_REQ.carats)} ct</span></div>
+            <div class="check-bar-bg"><div class="check-bar-fill" style="width:${ctPct}%;"></div></div>
+          </div>
+          <div class="check-row">
+            <div class="check-row-top"><span>Cloud Lab Science Certified</span><span>${certCount} / ${CLOUD_FINISH_REQ.pillars}</span></div>
+            <div class="check-bar-bg"><div class="check-bar-fill" style="width:${labPct}%;"></div></div>
+          </div>
+          <div style="font-size:11.5px;color:#cbd5e1;text-align:center;">Tap either destination pin on the circular globe to switch worlds anytime!</div>
+        `;
+      }
+    }
+
+    function drawWorldAtlasCanvas() {
+      const ac = document.getElementById("c-atlas");
+      if (!ac) return;
+      const g = ac.getContext("2d");
+      const size = ac.width;
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = size * 0.45;
+
+      g.clearRect(0, 0, size, size);
+      g.save();
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.clip();
+
+      // Deep ocean radial gradient
+      const ocean = g.createRadialGradient(cx - 45, cy - 45, 16, cx, cy, r);
+      ocean.addColorStop(0, "#38bdf8");
+      ocean.addColorStop(0.55, "#0284c7");
+      ocean.addColorStop(1, "#0c4a6e");
+      g.fillStyle = ocean;
+      g.fillRect(0, 0, size, size);
+
+      // Graticule lines
+      g.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      g.lineWidth = 1;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        const y = cy + (lat / 90) * r;
+        g.beginPath();
+        g.moveTo(cx - r, y);
+        g.lineTo(cx + r, y);
+        g.stroke();
+      }
+      for (let lon = -60; lon <= 60; lon += 30) {
+        g.beginPath();
+        g.ellipse(cx, cy, Math.abs(lon / 90) * r + 8, r, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+
+      // Continents
+      g.fillStyle = "#22c55e";
+      g.beginPath();
+      g.ellipse(cx - 38, cy + 28, 52, 36, -0.3, 0, Math.PI * 2);
+      g.ellipse(cx + 46, cy + 44, 34, 24, 0.25, 0, Math.PI * 2);
+      g.fill();
+
+      // Polar ice cap
+      g.fillStyle = "rgba(248, 250, 252, 0.85)";
+      g.beginPath();
+      g.ellipse(cx, cy - r + 14, 58, 16, 0, 0, Math.PI * 2);
+      g.fill();
+
+      // Upper Stratosphere Cloud Belt
+      g.fillStyle = "rgba(255, 255, 255, 0.88)";
+      for (let i = 0; i < 6; i++) {
+        const bx = cx - 85 + i * 34 + Math.sin(STATE.time * 1.2 + i) * 4;
+        const by = cy - 66 + (i % 2) * 8;
+        g.beginPath();
+        g.arc(bx, by, 15, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      // Dotted transport arc between Earth Mine and Cloud World
+      const earthPin = { x: cx - 36, y: cy + 26, id: "earth" };
+      const cloudPin = { x: cx + 28, y: cy - 66, id: "cloud" };
+      atlasPins = [earthPin, cloudPin];
+
+      g.save();
+      g.setLineDash([5, 5]);
+      g.strokeStyle = "#fde047";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(earthPin.x, earthPin.y);
+      g.quadraticCurveTo(cx - 58, cy - 34, cloudPin.x, cloudPin.y);
+      g.stroke();
+      g.restore();
+
+      // Draw destination pins
+      const drawPin = (pin, label, active, locked) => {
+        const pulse = 11 + Math.sin(STATE.time * 5) * 3;
+        g.fillStyle = locked ? "rgba(148, 163, 184, 0.35)" : "rgba(253, 224, 71, 0.35)";
+        g.beginPath();
+        g.arc(pin.x, pin.y, pulse, 0, Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = locked ? "#64748b" : active ? "#22c55e" : "#f59e0b";
+        g.strokeStyle = "#ffffff";
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.arc(pin.x, pin.y, 8, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+
+        g.fillStyle = "rgba(15, 23, 42, 0.88)";
+        g.beginPath();
+        g.roundRect(pin.x - 56, pin.y + 12, 112, 20, 6);
+        g.fill();
+
+        g.fillStyle = "#f8fafc";
+        g.font = "800 10.5px 'Inter', sans-serif";
+        g.textAlign = "center";
+        g.fillText(label, pin.x, pin.y + 25);
+      };
+
+      drawPin(
+        earthPin,
+        STATE.activeWorldId === "earth" ? "⛏️ Earth Mine (Here)" : "⛏️ Earth Mine",
+        STATE.activeWorldId === "earth",
+        false
+      );
+      const cloudLocked = !STATE.cloudUnlocked && !canUnlockCloud();
+      drawPin(
+        cloudPin,
+        cloudLocked
+          ? "🔒 Cloud World"
+          : STATE.activeWorldId === "cloud"
+          ? "☁️ Cloud World (Here)"
+          : "☁️ Cloud World",
+        STATE.activeWorldId === "cloud",
+        cloudLocked
+      );
+
+      g.restore();
+
+      // Outer atmospheric rim
+      g.strokeStyle = "rgba(125, 211, 252, 0.65)";
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+
+    document.getElementById("c-atlas").addEventListener("click", (e) => {
+      const ac = e.currentTarget;
+      const rect = ac.getBoundingClientRect();
+      const scale = ac.width / rect.width;
+      const mx = (e.clientX - rect.left) * scale;
+      const my = (e.clientY - rect.top) * scale;
+
+      for (const pin of atlasPins) {
+        const dx = mx - pin.x;
+        const dy = my - pin.y;
+        if (dx * dx + dy * dy <= 34 * 34) {
+          if (pin.id === "earth") {
+            STATE.activeWorldId = "earth";
+            generateMarketOffers();
+            updateTopHud();
+            document.getElementById("modal-map").classList.remove("open");
+          } else if (pin.id === "cloud") {
+            if (STATE.cloudUnlocked || canUnlockCloud()) {
+              STATE.cloudUnlocked = true;
+              STATE.activeWorldId = "cloud";
+              generateMarketOffers();
+              updateTopHud();
+              document.getElementById("modal-map").classList.remove("open");
+            }
+          }
+          return;
+        }
+      }
+    });
+
+    // --------------------------------------------------------------------------
+    // 6. INTERACTIVE 4Cs & LAB-GROWN SCIENCE DIAGRAM MINI-GAMES
+    // --------------------------------------------------------------------------
+    const LAB_SPECS = {
+      earth: [
+        {
+          key: "cut",
+          label: "💎 Cut",
+          desc: "Drag the pavilion facet handle to align the angle to 40.75° so light rays bounce cleanly out the crown."
+        },
+        {
+          key: "color",
+          label: "🌈 Color",
+          desc: "Drag the GIA spectrophotometer scanner across the diamond lineup to isolate and lock Colorless Grade D."
+        },
+        {
+          key: "clarity",
+          label: "🔍 Clarity",
+          desc: "Drag the 10× jeweler's loupe across the crown to inspect and log all 3 microscopic inclusions."
+        },
+        {
+          key: "carat",
+          label: "⚖️ Carat",
+          desc: "Drag calibrated brass weights onto the digital milligram pan to match the 2.50 ct target stone."
+        }
+      ],
+      cloud: [
+        {
+          key: "hpht",
+          label: "🔥 HPHT",
+          desc: "Drag the hydraulic anvil press down into the 5.5 GPa / 1,500°C diamond crystallization zone."
+        },
+        {
+          key: "cvd",
+          label: "⚡ CVD",
+          desc: "Drag the microwave plasma nozzle across the seed wafer to deposit all 4 atomic carbon layers."
+        },
+        {
+          key: "type2a",
+          label: "🧬 Type IIa",
+          desc: "Drag the magnetic purifier sweep across the lattice to clear all 3 yellow nitrogen impurity atoms."
+        },
+        {
+          key: "real",
+          label: "💠 100% Real",
+          desc: "Drag the diamond stylus across all 4 Mohs mineral plates (7 to 10) to verify true Mohs 10 hardness."
+        }
+      ]
+    };
+
+    const LAB_MINIGAME = {
+      activeTab: "cut",
+      cutAngle: 33.5,
+      colorX: 340,
+      loupeX: 110,
+      loupeY: 105,
+      inclusionsFound: [false, false, false],
+      weightsOnPan: [false, false, false],
+      anvilY: 36,
+      nozzleX: 90,
+      cvdLayers: [false, false, false, false],
+      purifierX: 80,
+      impuritiesCleared: [false, false, false],
+      stylusX: 70,
+      mohsTested: [false, false, false, false]
+    };
+
+    function openLabModal() {
+      const specs = LAB_SPECS[STATE.activeWorldId] || LAB_SPECS.earth;
+      if (!specs.some((s) => s.key === LAB_MINIGAME.activeTab)) {
+        LAB_MINIGAME.activeTab = specs[0].key;
+      }
+      renderLabModal();
+      document.getElementById("modal-lab").classList.add("open");
+    }
+
+    document.getElementById("btn-open-lab").addEventListener("click", openLabModal);
+    document.getElementById("close-lab").addEventListener("click", () => {
+      document.getElementById("modal-lab").classList.remove("open");
+    });
+
+    function certifyPillar(key) {
+      const w = currentWorld();
+      if (!w.certified[key]) {
+        w.certified[key] = true;
+        updateTopHud();
+        renderLabModal();
+        checkGrandFinale();
+      }
+    }
+
+    function renderLabModal() {
+      const w = currentWorld();
+      const specs = LAB_SPECS[STATE.activeWorldId] || LAB_SPECS.earth;
+      const totalCerts = countCertified(WORLDS.earth) + countCertified(WORLDS.cloud);
+
+      document.getElementById("lab-modal-title").textContent =
+        STATE.activeWorldId === "cloud" ? "☁️ Cloud Lab Science" : "🔬 4Cs Gemology Lab";
+      document.getElementById("lab-bonus-badge").textContent = `+${totalCerts * 15}% Sale Bonus`;
+
+      const tabsEl = document.getElementById("lab-tabs");
+      tabsEl.innerHTML = specs
+        .map((s) => {
+          const isCert = !!w.certified[s.key];
+          const isAct = LAB_MINIGAME.activeTab === s.key;
+          return `<button class="seg-btn ${isAct ? "active" : ""} ${isCert ? "certified" : ""}" data-tab="${s.key}">
+            ${s.label} ${isCert ? "✓" : ""}
+          </button>`;
+        })
+        .join("");
+
+      tabsEl.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          LAB_MINIGAME.activeTab = btn.dataset.tab;
+          renderLabModal();
+        });
+      });
+
+      const activeSpec = specs.find((s) => s.key === LAB_MINIGAME.activeTab) || specs[0];
+      const isCertified = !!w.certified[activeSpec.key];
+
+      const bodyEl = document.getElementById("lab-body");
+      bodyEl.innerHTML = `
+        <canvas id="c-diagram" class="diagram-canvas" width="500" height="215"></canvas>
+        <div class="info-banner">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <strong style="color:#38bdf8;">${activeSpec.label} Calibration</strong>
+            <span style="font-size:11.5px;font-weight:800;color:${isCertified ? "#4ade80" : "#fbbf24"};">
+              ${isCertified ? "✓ CERTIFIED (+15% VALUE)" : "DRAG INSTRUMENT ABOVE TO CERTIFY"}
+            </span>
+          </div>
+          ${activeSpec.desc}
+        </div>
+      `;
+
+      const dCanvas = document.getElementById("c-diagram");
+      drawLabDiagram(dCanvas, activeSpec.key);
+      bindLabCanvasInteraction(dCanvas, activeSpec.key);
+    }
+
+    function drawLabDiagram(c, key) {
+      if (!c) return;
+      const g = c.getContext("2d");
+      const cw = c.width;
+      const ch = c.height;
+      g.clearRect(0, 0, cw, ch);
+
+      // Subtle blueprint grid
+      g.strokeStyle = "rgba(56, 189, 248, 0.08)";
+      g.lineWidth = 1;
+      for (let x = 0; x < cw; x += 25) {
+        g.beginPath();
+        g.moveTo(x, 0);
+        g.lineTo(x, ch);
+        g.stroke();
+      }
+      for (let y = 0; y < ch; y += 25) {
+        g.beginPath();
+        g.moveTo(0, y);
+        g.lineTo(cw, y);
+        g.stroke();
+      }
+
+      if (key === "cut") {
+        const ang = LAB_MINIGAME.cutAngle;
+        const diff = Math.abs(ang - 40.75);
+        const locked = diff <= 0.65;
+        const cx = 250;
+        const tableY = 54;
+        const girdleY = 82;
+        const culetY = 82 + (ang / 40.75) * 92;
+
+        // Diamond pavilion & crown cross-section
+        g.strokeStyle = locked ? "#4ade80" : "#38bdf8";
+        g.fillStyle = locked ? "rgba(74, 222, 128, 0.14)" : "rgba(56, 189, 248, 0.14)";
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.moveTo(cx - 62, tableY);
+        g.lineTo(cx + 62, tableY);
+        g.lineTo(cx + 102, girdleY);
+        g.lineTo(cx, culetY);
+        g.lineTo(cx - 102, girdleY);
+        g.closePath();
+        g.fill();
+        g.stroke();
+
+        // Refracted light beam
+        g.strokeStyle = locked ? "#fde047" : "#f87171";
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.moveTo(cx - 32, 14);
+        g.lineTo(cx - 32, girdleY + 34);
+        if (locked) {
+          g.lineTo(cx + 32, girdleY + 34);
+          g.lineTo(cx + 32, 14);
+        } else {
+          g.lineTo(cx + 55, ch - 10);
+        }
+        g.stroke();
+
+        // Draggable culet angle handle
+        g.fillStyle = locked ? "#22c55e" : "#f59e0b";
+        g.beginPath();
+        g.arc(cx, culetY, 10, 0, Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = "#f8fafc";
+        g.font = "800 13px 'Inter', sans-serif";
+        g.textAlign = "left";
+        g.fillText(`Pavilion Angle: ${ang.toFixed(2)}° (Target: 40.75°)`, 16, 26);
+      } else if (key === "color") {
+        const grades = ["D", "E", "F", "G", "H", "I", "J"];
+        const tints = ["#ffffff", "#fefce8", "#fef9c3", "#fef08a", "#fde047", "#facc15", "#eab308"];
+        grades.forEach((gr, i) => {
+          const sx = 72 + i * 60;
+          const sy = 112;
+          g.fillStyle = tints[i];
+          g.beginPath();
+          g.moveTo(sx, sy - 22);
+          g.lineTo(sx + 20, sy);
+          g.lineTo(sx, sy + 22);
+          g.lineTo(sx - 20, sy);
+          g.closePath();
+          g.fill();
+
+          g.fillStyle = "#cbd5e1";
+          g.font = "800 12px 'Inter', sans-serif";
+          g.textAlign = "center";
+          g.fillText(`Grade ${gr}`, sx, sy + 42);
+        });
+
+        const scanX = LAB_MINIGAME.colorX;
+        const locked = Math.abs(scanX - 72) < 18;
+        g.strokeStyle = locked ? "#4ade80" : "#38bdf8";
+        g.lineWidth = 3;
+        g.strokeRect(scanX - 26, 76, 52, 72);
+        g.fillStyle = locked ? "#4ade80" : "#38bdf8";
+        g.font = "800 12px 'Inter', sans-serif";
+        g.textAlign = "center";
+        g.fillText(locked ? "LOCKED: GRADE D" : "DRAG SCANNER TO D", scanX, 64);
+      } else if (key === "clarity") {
+        const cx = 250;
+        const cy = 108;
+        g.strokeStyle = "#38bdf8";
+        g.fillStyle = "rgba(56, 189, 248, 0.1)";
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.arc(cx, cy, 74, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+
+        const pts = [
+          [cx - 32, cy - 18],
+          [cx + 28, cy + 16],
+          [cx - 8, cy + 34]
+        ];
+        pts.forEach(([ix, iy], idx) => {
+          const found = LAB_MINIGAME.inclusionsFound[idx];
+          g.fillStyle = found ? "#4ade80" : "rgba(248, 113, 113, 0.45)";
+          g.beginPath();
+          g.arc(ix, iy, found ? 6 : 4, 0, Math.PI * 2);
+          g.fill();
+        });
+
+        const lx = LAB_MINIGAME.loupeX;
+        const ly = LAB_MINIGAME.loupeY;
+        g.strokeStyle = "#fde047";
+        g.lineWidth = 3.5;
+        g.beginPath();
+        g.arc(lx, ly, 28, 0, Math.PI * 2);
+        g.stroke();
+        g.fillStyle = "#fde047";
+        g.font = "800 11px 'Inter', sans-serif";
+        g.textAlign = "center";
+        g.fillText("10× LOUPE", lx, ly - 34);
+      } else if (key === "carat") {
+        const weights = [1.0, 1.0, 0.5];
+        const total = weights.reduce((acc, val, i) => acc + (LAB_MINIGAME.weightsOnPan[i] ? val : 0), 0);
+
+        // Digital scale readout
+        g.fillStyle = "#1e293b";
+        g.strokeStyle = total === 2.5 ? "#4ade80" : "#38bdf8";
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.roundRect(160, 118, 180, 62, 10);
+        g.fill();
+        g.stroke();
+
+        g.fillStyle = total === 2.5 ? "#4ade80" : "#f8fafc";
+        g.font = "900 18px 'Inter', sans-serif";
+        g.textAlign = "center";
+        g.fillText(`${total.toFixed(2)} / 2.50 ct`, 250, 155);
+
+        weights.forEach((wt, i) => {
+          const onPan = LAB_MINIGAME.weightsOnPan[i];
+          const wx = onPan ? 190 + i * 60 : 90 + i * 160;
+          const wy = onPan ? 92 : 44;
+          g.fillStyle = onPan ? "#22c55e" : "#f59e0b";
+          g.beginPath();
+          g.roundRect(wx - 24, wy - 16, 48, 32, 8);
+          g.fill();
+          g.fillStyle = "#0f172a";
+          g.font = "800 11px 'Inter', sans-serif";
+          g.fillText(`${wt.toFixed(2)}ct`, wx, wy + 4);
+        });
+      } else if (key === "hpht") {
+        const ay = LAB_MINIGAME.anvilY;
+        const gpa = ((ay - 30) / 80) * 6.0;
+        const locked = gpa >= 5.2;
+
+        g.fillStyle = "#334155";
+        g.fillRect(150, 158, 200, 32);
+        g.fillStyle = locked ? "#4ade80" : "#f97316";
+        g.beginPath();
+        g.arc(250, 144, 16, 0, Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = "#64748b";
+        g.fillRect(170, ay, 160, 36);
+        g.fillStyle = "#f8fafc";
+        g.font = "800 12px 'Inter', sans-serif";
+        g.textAlign = "center";
+        g.fillText(`DRAG ANVIL DOWN: ${gpa.toFixed(1)} GPa (Target 5.5 GPa)`, 250, ay + 22);
+      } else if (key === "cvd") {
+        for (let i = 0; i < 4; i++) {
+          const lx = 110 + i * 70;
+          g.fillStyle = LAB_MINIGAME.cvdLayers[i] ? "#38bdf8" : "#1e293b";
+          g.strokeStyle = "#38bdf8";
+          g.fillRect(lx, 144, 64, 24);
+          g.strokeRect(lx, 144, 64, 24);
+        }
+        const nx = LAB_MINIGAME.nozzleX;
+        g.fillStyle = "#a855f7";
+        g.fillRect(nx - 18, 32, 36, 30);
+        g.fillStyle = "rgba(192, 132, 252, 0.35)";
+        g.beginPath();
+        g.moveTo(nx - 10, 62);
+        g.lineTo(nx + 10, 62);
+        g.lineTo(nx + 24, 144);
+        g.lineTo(nx - 24, 144);
+        g.closePath();
+        g.fill();
+      } else if (key === "type2a") {
+        const imps = [170, 250, 330];
+        imps.forEach((ix, i) => {
+          if (!LAB_MINIGAME.impuritiesCleared[i]) {
+            g.fillStyle = "#facc15";
+            g.beginPath();
+            g.arc(ix, 110, 12, 0, Math.PI * 2);
+            g.fill();
+            g.fillStyle = "#0f172a";
+            g.font = "800 10px 'Inter', sans-serif";
+            g.textAlign = "center";
+            g.fillText("N", ix, 114);
+          }
+        });
+        const px = LAB_MINIGAME.purifierX;
+        g.strokeStyle = "#4ade80";
+        g.lineWidth = 4;
+        g.beginPath();
+        g.moveTo(px, 44);
+        g.lineTo(px, 176);
+        g.stroke();
+      } else if (key === "real") {
+        const names = ["Quartz 7", "Topaz 8", "Corundum 9", "Diamond 10"];
+        names.forEach((nm, i) => {
+          const bx = 75 + i * 95;
+          g.fillStyle = LAB_MINIGAME.mohsTested[i] ? "#15803d" : "#1e293b";
+          g.strokeStyle = "#38bdf8";
+          g.beginPath();
+          g.roundRect(bx - 38, 118, 76, 48, 8);
+          g.fill();
+          g.stroke();
+          g.fillStyle = "#f8fafc";
+          g.font = "800 10px 'Inter', sans-serif";
+          g.textAlign = "center";
+          g.fillText(nm, bx, 146);
+        });
+        const sx = LAB_MINIGAME.stylusX;
+        g.fillStyle = "#38bdf8";
+        g.beginPath();
+        g.moveTo(sx - 12, 54);
+        g.lineTo(sx + 12, 54);
+        g.lineTo(sx, 114);
+        g.closePath();
+        g.fill();
+      }
+    }
+
+    function bindLabCanvasInteraction(c, key) {
+      if (!c) return;
+      let dragging = false;
+
+      const updateFromPointer = (e) => {
+        const rect = c.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * c.width;
+        const y = ((e.clientY - rect.top) / rect.height) * c.height;
+
+        if (key === "cut") {
+          const clampedY = Math.max(125, Math.min(195, y));
+          LAB_MINIGAME.cutAngle = Number((((clampedY - 82) / 92) * 40.75).toFixed(2));
+          if (Math.abs(LAB_MINIGAME.cutAngle - 40.75) <= 0.65) {
+            LAB_MINIGAME.cutAngle = 40.75;
+            certifyPillar("cut");
+          }
+        } else if (key === "color") {
+          LAB_MINIGAME.colorX = Math.max(60, Math.min(440, x));
+          if (Math.abs(LAB_MINIGAME.colorX - 72) < 18) {
+            LAB_MINIGAME.colorX = 72;
+            certifyPillar("color");
+          }
+        } else if (key === "clarity") {
+          LAB_MINIGAME.loupeX = Math.max(40, Math.min(460, x));
+          LAB_MINIGAME.loupeY = Math.max(40, Math.min(180, y));
+          const pts = [
+            [218, 90],
+            [278, 124],
+            [242, 142]
+          ];
+          pts.forEach(([ix, iy], idx) => {
+            if (Math.hypot(LAB_MINIGAME.loupeX - ix, LAB_MINIGAME.loupeY - iy) < 28) {
+              LAB_MINIGAME.inclusionsFound[idx] = true;
+            }
+          });
+          if (LAB_MINIGAME.inclusionsFound.every(Boolean)) {
+            certifyPillar("clarity");
+          }
+        } else if (key === "carat") {
+          [0, 1, 2].forEach((i) => {
+            const wx = LAB_MINIGAME.weightsOnPan[i] ? 190 + i * 60 : 90 + i * 160;
+            const wy = LAB_MINIGAME.weightsOnPan[i] ? 92 : 44;
+            if (Math.hypot(x - wx, y - wy) < 34) {
+              LAB_MINIGAME.weightsOnPan[i] = true;
+            }
+          });
+          if (LAB_MINIGAME.weightsOnPan.every(Boolean)) {
+            certifyPillar("carat");
+          }
+        } else if (key === "hpht") {
+          LAB_MINIGAME.anvilY = Math.max(30, Math.min(110, y - 18));
+          const gpa = ((LAB_MINIGAME.anvilY - 30) / 80) * 6.0;
+          if (gpa >= 5.2) {
+            LAB_MINIGAME.anvilY = 104;
+            certifyPillar("hpht");
+          }
+        } else if (key === "cvd") {
+          LAB_MINIGAME.nozzleX = Math.max(80, Math.min(420, x));
+          for (let i = 0; i < 4; i++) {
+            const lx = 142 + i * 70;
+            if (Math.abs(LAB_MINIGAME.nozzleX - lx) < 28) {
+              LAB_MINIGAME.cvdLayers[i] = true;
+            }
+          }
+          if (LAB_MINIGAME.cvdLayers.every(Boolean)) {
+            certifyPillar("cvd");
+          }
+        } else if (key === "type2a") {
+          LAB_MINIGAME.purifierX = Math.max(60, Math.min(440, x));
+          [170, 250, 330].forEach((ix, i) => {
+            if (Math.abs(LAB_MINIGAME.purifierX - ix) < 22) {
+              LAB_MINIGAME.impuritiesCleared[i] = true;
+            }
+          });
+          if (LAB_MINIGAME.impuritiesCleared.every(Boolean)) {
+            certifyPillar("type2a");
+          }
+        } else if (key === "real") {
+          LAB_MINIGAME.stylusX = Math.max(55, Math.min(445, x));
+          [75, 170, 265, 360].forEach((bx, i) => {
+            if (Math.abs(LAB_MINIGAME.stylusX - bx) < 34) {
+              LAB_MINIGAME.mohsTested[i] = true;
+            }
+          });
+          if (LAB_MINIGAME.mohsTested.every(Boolean)) {
+            certifyPillar("real");
+          }
+        }
+
+        drawLabDiagram(c, key);
+      };
+
+      c.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        c.setPointerCapture(e.pointerId);
+        updateFromPointer(e);
+      });
+      c.addEventListener("pointermove", (e) => {
+        if (dragging) updateFromPointer(e);
+      });
+      c.addEventListener("pointerup", () => {
+        dragging = false;
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 7. SUPPLY & DEMAND TRADE EXCHANGE MODAL (3 ROTATING GOOD & BAD OFFERS)
+    // --------------------------------------------------------------------------
+    function openTradeModal() {
+      if (STATE.market.offers.length === 0) generateMarketOffers();
+      renderTradeModal();
+      document.getElementById("modal-trade").classList.add("open");
+    }
+
+    document.getElementById("btn-open-trade").addEventListener("click", openTradeModal);
+    document.getElementById("close-trade").addEventListener("click", () => {
+      document.getElementById("modal-trade").classList.remove("open");
+    });
+
+    function renderTradeModal() {
+      const w = currentWorld();
+      const spot = getEffectiveSpotPrice();
+      const estCostPerCt = estimateAvgCaratCost(w);
+      const netOperating = w.revenueEarned - w.wagesPaid;
+
+      const offersHtml = STATE.market.offers
+        .map((off, idx) => {
+          const grossPayout = Math.round(off.qty * off.offerPrice);
+          const brokerFee = Math.max(2, Math.round(grossPayout * (off.clearingFeeRate || 0.1)));
+          const netPayout = grossPayout - brokerFee;
+          const estProdCost = Math.round(off.qty * estCostPerCt);
+          const netMargin = netPayout - estProdCost;
+          const canFulfill = w.vault.carats >= off.qty;
+          const signPct = off.pctDiff >= 0 ? `+${off.pctDiff}%` : `${off.pctDiff}%`;
+          const marginLabel =
+            netMargin >= 0
+              ? `Net vs Wages: +$${fmt(netMargin)}`
+              : `Net vs Wages: -$${fmt(Math.abs(netMargin))}`;
+
+          return `
+            <div class="offer-card ${off.isGood ? "good" : "bad"}">
+              <div class="offer-top">
+                <div>
+                  <div class="offer-buyer">${off.buyer}</div>
+                  <div style="font-size:11px;color:#94a3b8;font-weight:700;">${off.tag} • Clearing Fee: -$${fmt(brokerFee)} (${Math.round((off.clearingFeeRate || 0.1) * 100)}%)</div>
+                </div>
+                <span class="offer-badge ${off.isGood ? "good" : "bad"}">
+                  ${signPct} vs Spot (${off.isGood ? "PROFIT" : "LOSS TRAP"})
+                </span>
+              </div>
+              <div class="offer-meta">
+                <span>Order: <strong style="color:#38bdf8;">${fmt(off.qty)} ct</strong> @ <strong style="color:#fde047;">$${off.offerPrice.toFixed(2)}/ct</strong></span>
+                <span style="color:${netMargin >= 0 ? "#4ade80" : "#f87171"};">${marginLabel}</span>
+              </div>
+              <button class="offer-accept-btn ${off.isGood ? "good" : "bad"}" data-offer-idx="${idx}" ${!canFulfill ? "disabled" : ""}>
+                ${
+                  canFulfill
+                    ? `Accept Contract: Sell ${fmt(off.qty)} ct for $${fmt(netPayout)} (after -$${fmt(brokerFee)} fee)`
+                    : `Need ${fmt(off.qty)} ct in Vault (Have ${fmt(w.vault.carats)} ct)`
+                }
+              </button>
+            </div>
+          `;
+        })
+        .join("");
+
+      const body = document.getElementById("trade-body");
+      body.innerHTML = `
+        <canvas id="c-sparkline" class="diagram-canvas" width="440" height="96" style="height:96px;"></canvas>
+        <div class="sd-box">
+          <div class="sd-labels">
+            <span style="color:#4ade80;">Spot: $${spot.toFixed(2)}/ct (Est. Wage Cost: $${estCostPerCt.toFixed(2)}/ct)</span>
+            <span style="color:${netOperating >= 0 ? "#4ade80" : "#f87171"};">Net P&L: ${netOperating >= 0 ? "+" : "-"}$${fmt(Math.abs(netOperating))}</span>
+          </div>
+          <div class="sd-track"><div class="sd-fill" style="width:${STATE.market.demandPct}%;"></div></div>
+        </div>
+        <div class="offers-header">
+          <span>Active Buyer Contracts (Vault: <strong style="color:#38bdf8;">${fmt(w.vault.carats)} ct</strong>)</span>
+          <button class="refresh-offers-btn" id="btn-refresh-offers">↻ New Offers (${Math.ceil(STATE.market.offerTimer)}s)</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          ${offersHtml}
+        </div>
+      `;
+
+      const spark = document.getElementById("c-sparkline");
+      if (spark) {
+        const sc = spark.getContext("2d");
+        const hist = STATE.market.history;
+        const minV = Math.min(...hist) - 0.05;
+        const maxV = Math.max(...hist) + 0.05;
+        sc.strokeStyle = "#22c55e";
+        sc.lineWidth = 3;
+        sc.beginPath();
+        hist.forEach((v, i) => {
+          const px = 20 + (i / (hist.length - 1)) * 400;
+          const py = 80 - ((v - minV) / (maxV - minV)) * 62;
+          i === 0 ? sc.moveTo(px, py) : sc.lineTo(px, py);
+        });
+        sc.stroke();
+      }
+
+      const refreshBtn = document.getElementById("btn-refresh-offers");
+      if (refreshBtn) {
+        refreshBtn.addEventListener("click", () => {
+          generateMarketOffers();
+          renderTradeModal();
+        });
+      }
+
+      body.querySelectorAll(".offer-accept-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.offerIdx);
+          const off = STATE.market.offers[idx];
+          if (!off || w.vault.carats < off.qty) return;
+
+          const grossPayout = Math.round(off.qty * off.offerPrice);
+          const brokerFee = Math.max(2, Math.round(grossPayout * (off.clearingFeeRate || 0.1)));
+          const payout = grossPayout - brokerFee;
+          const estProdCost = Math.round(off.qty * estCostPerCt);
+          const netDelta = payout - estProdCost;
+
+          w.vault.carats -= off.qty;
+          w.cash += payout;
+          w.wagesPaid += brokerFee;
+          w.revenueEarned += payout;
+
+          const M = getMetrics();
+          spawnBurst(M.whX + M.whW / 2, M.groundY - 45 - w.scrollY, off.isGood ? "#4ade80" : "#f87171", 14);
+          spawnFloat(
+            M.whX + M.whW / 2,
+            M.groundY - 72 - w.scrollY,
+            off.isGood
+              ? `+$${fmt(payout)} (-$${fmt(brokerFee)} fee)`
+              : `+$${fmt(payout)} (Loss -$${fmt(Math.abs(netDelta))}!)`,
+            off.isGood ? "#4ade80" : "#f87171"
+          );
+
+          // Replace accepted contract immediately
+          STATE.market.offers[idx] = buildSingleOffer();
+          updateTopHud();
+          renderTradeModal();
+          checkGrandFinale();
+        });
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 8. UPGRADE-GATED GEMOLOGY TRIVIA & CLOUD WORLD MASTERY FINALE
+    // --------------------------------------------------------------------------
+    const TRIVIA_BANK = [
+      {
+        q: "What mineral gives natural diamonds a rating of 10 on the Mohs hardness scale?",
+        opts: ["Pure crystallized Carbon", "Compressed Quartz", "Titanium Oxide"],
+        ans: 0
+      },
+      {
+        q: "Which of the 4Cs measures how well a diamond's facets reflect light?",
+        opts: ["Carat", "Cut", "Clarity"],
+        ans: 1
+      },
+      {
+        q: "Are lab-grown HPHT and CVD diamonds chemically identical to mined diamonds?",
+        opts: ["Yes, 100% identical crystal carbon", "No, they are cubic zirconia", "No, they are glass"],
+        ans: 0
+      },
+      {
+        q: "What does a GIA Color grade of 'D' signify?",
+        opts: ["Dark yellow", "Completely colorless", "Deep blue"],
+        ans: 1
+      },
+      {
+        q: "What volcanic rock formation brings natural diamonds up from Earth's mantle?",
+        opts: ["Kimberlite pipe", "Limestone cavern", "Sandstone dune"],
+        ans: 0
+      }
+    ];
+
+    function promptUpgrade({ label, cost, worldX, worldY, onConfirm }) {
+      const w = currentWorld();
+      if (w.cash < cost) {
+        spawnFloat(worldX, worldY - 8, `Need $${fmt(cost)}`, "#f87171");
+        return;
+      }
+
+      const item = TRIVIA_BANK[Math.floor(Math.random() * TRIVIA_BANK.length)];
+      document.getElementById("upg-title").textContent = `⚒️ ${label} ($${fmt(cost)})`;
+      const body = document.getElementById("upg-body");
+      body.innerHTML = `
+        <div class="quiz-q">${item.q}</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${item.opts
+            .map((opt, idx) => `<button class="quiz-opt" data-idx="${idx}">${opt}</button>`)
+            .join("")}
+        </div>
+      `;
+
+      body.querySelectorAll(".quiz-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const chosen = Number(btn.dataset.idx);
+          if (chosen === item.ans) {
+            btn.classList.add("correct");
+            w.cash -= cost;
+            onConfirm();
+            spawnBurst(worldX, worldY, "#fde047", 12);
+            spawnFloat(worldX, worldY - 12, `${label} ✓`, "#4ade80");
+            updateTopHud();
+            setTimeout(() => {
+              document.getElementById("modal-upgrade").classList.remove("open");
+            }, 260);
+          } else {
+            btn.classList.add("wrong");
+            const card = document.getElementById("upgrade-card");
+            card.classList.remove("shake-card");
+            void card.offsetWidth;
+            card.classList.add("shake-card");
+          }
+        });
+      });
+
+      document.getElementById("modal-upgrade").classList.add("open");
+    }
+
+    document.getElementById("close-upgrade").addEventListener("click", () => {
+      document.getElementById("modal-upgrade").classList.remove("open");
+    });
+
+    function checkGrandFinale() {
+      if (!STATE.cloudCompleted && canFinishCloud()) {
+        STATE.cloudCompleted = true;
+        updateTopHud();
+        const fBody = document.getElementById("finale-body");
+        fBody.innerHTML = `
+          <div class="finale-banner">
+            <div style="font-size:28px;">👑💎☁️</div>
+            <div style="font-size:16px;font-weight:900;color:#fde047;">Cloud World Synthesis Mastered!</div>
+            <div style="font-size:13px;color:#e2e8f0;line-height:1.45;">
+              You conquered both Natural Earth Mining and Cloud World Lab-Grown Synthesis! All carat yields and market spot prices are now permanently doubled (<strong>2× Multiplier</strong>).
+            </div>
+          </div>
+          <button class="sell-all-btn" id="btn-finale-continue">Continue Playing with 2× Bonus</button>
+        `;
+        document.getElementById("modal-finale").classList.add("open");
+        document.getElementById("btn-finale-continue").addEventListener("click", () => {
+          document.getElementById("modal-finale").classList.remove("open");
+        });
+      }
+    }
+
+    document.getElementById("close-finale").addEventListener("click", () => {
+      document.getElementById("modal-finale").classList.remove("open");
+    });
+
+    // --------------------------------------------------------------------------
+    // 9. SIMULTANEOUS DUAL-WORLD SIMULATION UPDATE (CLAMPED DT + WORKER WAGES)
+    // --------------------------------------------------------------------------
+    function payWorkerWage(w, amount, worldX, worldY) {
+      w.cash -= amount;
+      w.wagesPaid += amount;
+      if (w.id === STATE.activeWorldId) {
+        spawnFloat(worldX, worldY - w.scrollY, `-$${fmt(amount)}`, "#f87171");
+      }
+    }
+
+    function updateWorld(w, dt) {
+      if (!w || !Array.isArray(w.shafts)) return;
+      const M = getMetrics();
+      const oreW = Math.min(240, M.shaftW * 0.34);
+      const tunnelW = M.shaftW - oreW;
+      const crateX = M.shaftStartX + 38;
+      const wallX = M.shaftStartX + tunnelW - 22;
+
+      // 1. Update Shaft Miners (Deducts Operating Wage per Batch Deposited)
+      const TIER_BASE_CT = [4, 15, 28, 45];
+      const TIER_LEVEL_CT = [3, 5, 7, 10];
+      w.shafts.forEach((sh, idx) => {
+        if (!sh.unlocked) return;
+        const speed = 95 + sh.level * 4;
+        const baseCt = TIER_BASE_CT[idx] ?? (4 + idx * 14);
+        const perLvCt = TIER_LEVEL_CT[idx] ?? (3 + idx * 2);
+        const batchYield = Math.max(
+          2,
+          Math.round((baseCt + sh.level * perLvCt) * (w.id === "cloud" ? 1.5 : 1) * (STATE.cloudCompleted ? 2 : 1))
+        );
+        const sy = M.firstShaftY + idx * M.shaftGap;
+
+        if (sh.minerState === "WALK_TO_WALL") {
+          const dx = wallX - sh.minerX;
+          if (Math.abs(dx) <= speed * dt) {
+            sh.minerX = wallX;
+            sh.minerState = "MINING";
+            sh.mineTimer = 0;
+          } else {
+            sh.minerX += Math.sign(dx) * speed * dt;
+            sh.walkPhase += speed * dt * 0.14;
+          }
+        } else if (sh.minerState === "MINING") {
+          sh.mineTimer += dt;
+          sh.walkPhase += dt * 12;
+          if (sh.mineTimer >= 1.15) {
+            sh.carry = batchYield;
+            sh.minerState = "WALK_TO_CRATE";
+          }
+        } else if (sh.minerState === "WALK_TO_CRATE") {
+          const dx = crateX - sh.minerX;
+          if (Math.abs(dx) <= speed * dt) {
+            sh.minerX = crateX;
+            sh.crateCarats += sh.carry;
+            sh.carry = 0;
+
+            const wage = getMinerWage(w, idx, sh.level);
+            payWorkerWage(w, wage, crateX + 10, sy + 24);
+
+            sh.minerState = sh.hasManager ? "WALK_TO_WALL" : "IDLE";
+          } else {
+            sh.minerX += Math.sign(dx) * speed * dt;
+            sh.walkPhase += speed * dt * 0.14;
+          }
+        }
+      });
+
+      // 2. Update Vertical Elevator (Deducts Operating Wage per Lift Cycle)
+      const el = w.elevator;
+      const elCap = 50 + el.level * 35;
+      const elSpeed = 145 + el.level * 12;
+
+      if (el.state === "IDLE" && el.hasManager) {
+        const readyIdx = w.shafts.findIndex((s) => s.unlocked && s.crateCarats > 0);
+        if (readyIdx !== -1) {
+          el.targetShaft = readyIdx;
+          el.targetYOffset = M.firstShaftY - M.groundY + readyIdx * M.shaftGap + 18;
+          el.state = "DESCENDING";
+        }
+      } else if (el.state === "DESCENDING") {
+        const dy = el.targetYOffset - el.yOffset;
+        if (Math.abs(dy) <= elSpeed * dt) {
+          el.yOffset = el.targetYOffset;
+          el.state = "LOADING";
+          el.timer = 0;
+        } else {
+          el.yOffset += Math.sign(dy) * elSpeed * dt;
+        }
+      } else if (el.state === "LOADING") {
+        el.timer += dt;
+        if (el.timer >= 0.45) {
+          const sh = w.shafts[el.targetShaft];
+          if (sh && sh.crateCarats > 0) {
+            const take = Math.min(elCap - el.load, sh.crateCarats);
+            sh.crateCarats -= take;
+            el.load += take;
+          }
+          const nextIdx = w.shafts.findIndex(
+            (s, i) => i > el.targetShaft && s.unlocked && s.crateCarats > 0
+          );
+          if (el.load < elCap && nextIdx !== -1) {
+            el.targetShaft = nextIdx;
+            el.targetYOffset = M.firstShaftY - M.groundY + nextIdx * M.shaftGap + 18;
+            el.state = "DESCENDING";
+          } else {
+            el.state = "ASCENDING";
+          }
+        }
+      } else if (el.state === "ASCENDING") {
+        if (el.yOffset <= elSpeed * dt) {
+          el.yOffset = 0;
+          el.state = "UNLOADING";
+          el.timer = 0;
+        } else {
+          el.yOffset -= elSpeed * dt;
+        }
+      } else if (el.state === "UNLOADING") {
+        el.timer += dt;
+        if (el.timer >= 0.35) {
+          if (el.load > 0) {
+            const wage = getElevatorWage(w, el.level);
+            payWorkerWage(w, wage, M.elevX + M.elevW / 2, M.groundY - 12);
+          }
+          el.hopperCarats += el.load;
+          el.load = 0;
+          el.state = "IDLE";
+        }
+      }
+
+      // 3. Update Surface Minecart Transporter (Transfers from Elevator Hopper -> Warehouse Vault)
+      const wh = w.warehouse;
+      const whCap = 65 + wh.level * 45;
+      const whSpeed = 140 + wh.level * 12;
+      const leftStopX = M.elevX + M.elevW + 24;
+      const rightStopX = M.whX - 16;
+
+      if (wh.state === "IDLE") {
+        wh.x = leftStopX;
+        if (wh.hasManager && el.hopperCarats > 0) {
+          wh.state = "LOADING";
+          wh.timer = 0;
+        }
+      } else if (wh.state === "LOADING") {
+        wh.timer += dt;
+        if (wh.timer >= 0.4) {
+          const take = Math.min(whCap, el.hopperCarats);
+          el.hopperCarats -= take;
+          wh.load = take;
+          wh.state = "TO_WAREHOUSE";
+        }
+      } else if (wh.state === "TO_WAREHOUSE") {
+        const dx = rightStopX - wh.x;
+        if (Math.abs(dx) <= whSpeed * dt) {
+          wh.x = rightStopX;
+          if (wh.load > 0) {
+            const wage = getWarehouseWage(w, wh.level);
+            payWorkerWage(w, wage, M.whX + M.whW / 2, M.groundY - 46);
+            w.vault.carats += wh.load;
+            if (w.id === STATE.activeWorldId) {
+              spawnFloat(M.whX + M.whW / 2, M.groundY - 64 - w.scrollY, `+${fmt(wh.load)} ct Vault`, "#38bdf8");
+            }
+          }
+          wh.load = 0;
+          wh.state = "TO_ELEVATOR";
+          checkGrandFinale();
+        } else {
+          wh.x += Math.sign(dx) * whSpeed * dt;
+        }
+      } else if (wh.state === "TO_ELEVATOR") {
+        const dx = leftStopX - wh.x;
+        if (Math.abs(dx) <= whSpeed * dt) {
+          wh.x = leftStopX;
+          wh.state = "IDLE";
+        } else {
+          wh.x += Math.sign(dx) * whSpeed * dt;
+        }
+      }
+    }
+
+    function updateTopHud() {
+      const w = currentWorld();
+      if (!w) return;
+      const cashEl = document.getElementById("hud-cash");
+      cashEl.textContent = fmt(w.cash);
+      cashEl.style.color = w.cash < 0 ? "#f87171" : "#f8fafc";
+
+      document.getElementById("hud-carats").textContent = `${fmt(w.vault.carats)} ct`;
+      document.getElementById("hud-spot").textContent = `$${getEffectiveSpotPrice().toFixed(2)}/ct`;
+      document.getElementById("hud-wages").textContent = `-$${fmt(w.wagesPaid)} paid`;
+
+      const trendEl = document.getElementById("hud-trend");
+      trendEl.textContent = STATE.market.trendUp ? "▲" : "▼";
+      trendEl.style.color = STATE.market.trendUp ? "#4ade80" : "#f87171";
+      document.getElementById("hud-lab-text").textContent =
+        STATE.activeWorldId === "cloud" ? "Lab Science" : "4Cs Lab";
+
+      const uncertifiedInCurrent = countCertified(w) < 4;
+      document.getElementById("lab-notif").style.display = uncertifiedInCurrent ? "inline-block" : "none";
+    }
+
+    function updateSimulation(dt) {
+      STATE.dt = dt;
+      STATE.time += dt;
+
+      // Live Spot Price & Supply/Demand Tick
+      STATE.market.timer += dt;
+      if (STATE.market.timer >= 3.2) {
+        STATE.market.timer = 0;
+        const delta = (Math.random() - 0.47) * 0.09;
+        const next = Math.max(0.85, Math.min(2.45, STATE.market.spotPrice + delta));
+        STATE.market.trendUp = next >= STATE.market.spotPrice;
+        STATE.market.spotPrice = Number(next.toFixed(2));
+        STATE.market.demandPct = Math.max(25, Math.min(88, Math.round(35 + (next - 0.85) * 32)));
+        STATE.market.history.push(STATE.market.spotPrice);
+        if (STATE.market.history.length > 14) STATE.market.history.shift();
+      }
+
+      // Rotating Buyer Offers Countdown
+      if (STATE.market.offers.length === 0) {
+        generateMarketOffers();
+      }
+      STATE.market.offerTimer -= dt;
+      if (STATE.market.offerTimer <= 0) {
+        generateMarketOffers();
+        if (document.getElementById("modal-trade").classList.contains("open")) {
+          renderTradeModal();
+        }
+      }
+
+      updateWorld(WORLDS.earth, dt);
+      updateWorld(WORLDS.cloud, dt);
+      updateTopHud();
+    }
+
+    // --------------------------------------------------------------------------
+    // 10. MAIN 2.5D VECTOR RENDER PIPELINE (UNIFIED 2D CAMERA TRANSFORM)
+    // --------------------------------------------------------------------------
+    function drawPillButton(x, y, w, h, topCol, botCol, line1, line2, enabled) {
+      ctx.save();
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      if (enabled) {
+        grad.addColorStop(0, topCol);
+        grad.addColorStop(1, botCol);
+      } else {
+        grad.addColorStop(0, "#475569");
+        grad.addColorStop(1, "#334155");
+      }
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = enabled ? "rgba(255,255,255,0.45)" : "rgba(148,163,184,0.25)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = enabled ? "#ffffff" : "#94a3b8";
+      ctx.textAlign = "center";
+      if (line2) {
+        ctx.font = "800 10px 'Inter', sans-serif";
+        ctx.fillText(line1, x + w / 2, y + 11.5);
+        ctx.font = "800 10px 'Inter', sans-serif";
+        ctx.fillText(line2, x + w / 2, y + 23);
+      } else {
+        ctx.font = "800 10.5px 'Inter', sans-serif";
+        ctx.fillText(line1, x + w / 2, y + h / 2 + 3.5);
+      }
+      ctx.restore();
+    }
+
+    function drawWorker(x, footY, suitCol, hatCol, facing = 1, phase = 0, hasPick = false, hasLamp = false) {
+      ctx.save();
+      ctx.translate(x, footY);
+
+      if (hasLamp) {
+        const coneGrad = ctx.createLinearGradient(0, -34, facing * 64, -22);
+        coneGrad.addColorStop(0, "rgba(254, 240, 138, 0.36)");
+        coneGrad.addColorStop(1, "rgba(254, 240, 138, 0)");
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.moveTo(facing * 4, -35);
+        ctx.lineTo(facing * 64, -48);
+        ctx.lineTo(facing * 64, -10);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const swing = Math.sin(phase) * 4;
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(-5 + swing * 0.5, -12, 4, 12);
+      ctx.fillRect(1 - swing * 0.5, -12, 4, 12);
+
+      ctx.fillStyle = suitCol;
+      ctx.beginPath();
+      ctx.roundRect(-6, -26, 12, 15, 3);
+      ctx.fill();
+
+      ctx.fillStyle = "#fed7aa";
+      ctx.beginPath();
+      ctx.arc(0, -32, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = hatCol;
+      ctx.beginPath();
+      ctx.arc(0, -34, 6.5, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(-7, -34, 14, 2.5);
+
+      if (hasLamp) {
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(facing > 0 ? 4 : -7, -37, 3, 3);
+      }
+
+      if (hasPick) {
+        ctx.save();
+        ctx.translate(facing * 6, -20);
+        ctx.rotate(Math.sin(phase) * 0.45);
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(facing * 12, -8);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(facing * 9, -13);
+        ctx.lineTo(facing * 15, -3);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function render() {
+      hitBoxes = [];
+      const w = currentWorld();
+      if (!w || !Array.isArray(w.shafts)) return;
+      const M = getMetrics();
+      const isCloud = STATE.activeWorldId === "cloud";
+      const scroll = w.scrollY;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // ----------------------------------------------------------------------
+      // UNIFIED 2D WORLD CAMERA TRANSFORM (SKY, SURFACE TOWERS & SHAFTS SCROLL TOGETHER)
+      // ----------------------------------------------------------------------
+      ctx.save();
+      ctx.translate(0, -scroll);
+
+      // LAYER 1: SKY, LARGE SUN & RADIAL SUNRAYS, MOUNTAINS / CLOUD STRATA
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, M.groundY);
+      if (!isCloud) {
+        skyGrad.addColorStop(0, "#1d4ed8");
+        skyGrad.addColorStop(0.55, "#3b82f6");
+        skyGrad.addColorStop(1, "#93c5fd");
+      } else {
+        skyGrad.addColorStop(0, "#0369a1");
+        skyGrad.addColorStop(0.55, "#38bdf8");
+        skyGrad.addColorStop(1, "#e0f2fe");
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, M.groundY);
+
+      const sunX = W * 0.56;
+      const sunY = M.groundY * 0.34;
+      ctx.save();
+      ctx.translate(sunX, sunY);
+      for (let r = 0; r < 14; r++) {
+        ctx.save();
+        ctx.rotate((r / 14) * Math.PI * 2 + STATE.time * 0.02);
+        const rayGrad = ctx.createLinearGradient(0, 0, 0, 420);
+        rayGrad.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+        rayGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-26, 420);
+        ctx.lineTo(26, 420);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      const halo = ctx.createRadialGradient(0, 0, 12, 0, 0, 74);
+      halo.addColorStop(0, "rgba(254, 249, 195, 0.96)");
+      halo.addColorStop(0.45, "rgba(253, 224, 71, 0.38)");
+      halo.addColorStop(1, "rgba(253, 224, 71, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, 74, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      [
+        [W * 0.17, 56, 22],
+        [W * 0.86, 62, 24]
+      ].forEach(([cx, cy, cr]) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+        ctx.arc(cx - cr * 0.75, cy + 4, cr * 0.72, 0, Math.PI * 2);
+        ctx.arc(cx + cr * 0.75, cy + 4, cr * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (!isCloud) {
+        const drawPeak = (px, baseW, h) => {
+          ctx.fillStyle = "#64748b";
+          ctx.beginPath();
+          ctx.moveTo(px - baseW / 2, M.groundY);
+          ctx.lineTo(px, M.groundY - h);
+          ctx.lineTo(px, M.groundY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = "#475569";
+          ctx.beginPath();
+          ctx.moveTo(px, M.groundY - h);
+          ctx.lineTo(px + baseW / 2, M.groundY);
+          ctx.lineTo(px, M.groundY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = "#f8fafc";
+          ctx.beginPath();
+          ctx.moveTo(px, M.groundY - h);
+          ctx.lineTo(px - baseW * 0.19, M.groundY - h * 0.62);
+          ctx.lineTo(px + baseW * 0.19, M.groundY - h * 0.62);
+          ctx.closePath();
+          ctx.fill();
+        };
+        drawPeak(W * 0.14, 150, 96);
+        drawPeak(W * 0.62, 195, 126);
+        drawPeak(W * 0.87, 165, 106);
+
+        const drawPine = (tx, th) => {
+          ctx.fillStyle = "#14532d";
+          for (let tier = 0; tier < 3; tier++) {
+            const tw = 24 - tier * 4;
+            const ty = M.groundY - 12 - tier * (th * 0.25);
+            ctx.beginPath();
+            ctx.moveTo(tx - tw, ty);
+            ctx.lineTo(tx, ty - th * 0.38);
+            ctx.lineTo(tx + tw, ty);
+            ctx.closePath();
+            ctx.fill();
+          }
+        };
+        drawPine(M.elevX - 24, 54);
+        drawPine(M.elevX + M.elevW + 68, 48);
+        drawPine(M.whX - 26, 52);
+        drawPine(M.whX + M.whW + 28, 46);
+
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.moveTo(0, M.groundY);
+        ctx.quadraticCurveTo(W * 0.35, M.groundY - 46, W * 0.68, M.groundY - 12);
+        ctx.quadraticCurveTo(W * 0.85, M.groundY - 26, W, M.groundY - 10);
+        ctx.lineTo(W, M.groundY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#16a34a";
+        ctx.fillRect(0, M.groundY - 14, W, 14);
+      } else {
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(0, M.groundY - 16, W, 16);
+        for (let cx = 20; cx < W + 40; cx += 56) {
+          ctx.beginPath();
+          ctx.arc(cx, M.groundY - 10, 24, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // LAYER 2: SUBSURFACE STRATA
+      const totalWorldBottom = Math.max(
+        H + scroll + 120,
+        M.firstShaftY + w.shafts.length * M.shaftGap + 140
+      );
+      if (!isCloud) {
+        const rockSplitY = M.firstShaftY + M.shaftGap - 16;
+        ctx.fillStyle = dirtPattern || "#5c3a21";
+        ctx.fillRect(0, M.groundY, W, rockSplitY - M.groundY);
+
+        ctx.fillStyle = rockPattern || "#1e293b";
+        ctx.fillRect(0, rockSplitY, W, totalWorldBottom - rockSplitY);
+
+        ctx.fillStyle = "#64748b";
+        for (let sx = 18; sx < W; sx += 66) {
+          ctx.beginPath();
+          ctx.roundRect(sx, M.groundY + 4, 24, 10, 4);
+          ctx.fill();
+        }
+      } else {
+        const cloudSub = ctx.createLinearGradient(0, M.groundY, 0, totalWorldBottom);
+        cloudSub.addColorStop(0, "#e0f2fe");
+        cloudSub.addColorStop(0.45, "#bae6fd");
+        cloudSub.addColorStop(1, "#7dd3fc");
+        ctx.fillStyle = cloudSub;
+        ctx.fillRect(0, M.groundY, W, totalWorldBottom - M.groundY);
+      }
+
+      // LAYER 3: ELEVATOR TOWER, VERTICAL SHAFT & WAREHOUSE BUILDING
+      const towerWall = isCloud ? "#e2e8f0" : "#475569";
+      const towerRoof = isCloud ? "#0284c7" : "#c2410c";
+      const towerH = 92;
+
+      const shaftWellBottom = M.firstShaftY + w.shafts.length * M.shaftGap + 30;
+      ctx.fillStyle = isCloud ? "#0c4a6e" : "#0f172a";
+      ctx.fillRect(M.elevX + 6, M.groundY, M.elevW - 12, shaftWellBottom - M.groundY);
+      ctx.strokeStyle = isCloud ? "#38bdf8" : "#334155";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(M.elevX + 6, M.groundY, M.elevW - 12, shaftWellBottom - M.groundY);
+
+      ctx.fillStyle = towerWall;
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(M.elevX, M.groundY - towerH, M.elevW, towerH, [8, 8, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = towerRoof;
+      ctx.beginPath();
+      ctx.moveTo(M.elevX - 4, M.groundY - towerH);
+      ctx.lineTo(M.elevX + 8, M.groundY - towerH - 14);
+      ctx.lineTo(M.elevX + M.elevW - 8, M.groundY - towerH - 14);
+      ctx.lineTo(M.elevX + M.elevW + 4, M.groundY - towerH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(M.elevX + M.elevW, M.groundY - 58, 18, 8);
+      ctx.fillStyle = towerRoof;
+      ctx.beginPath();
+      ctx.moveTo(M.elevX + M.elevW + 10, M.groundY - 50);
+      ctx.lineTo(M.elevX + M.elevW + 24, M.groundY - 50);
+      ctx.lineTo(M.elevX + M.elevW + 28, M.groundY - 40);
+      ctx.lineTo(M.elevX + M.elevW + 6, M.groundY - 40);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(M.elevX + 14, M.groundY - 36, M.elevW - 28, 36);
+
+      ctx.fillStyle = "#7dd3fc";
+      ctx.font = "800 11px 'Inter', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`💎 ${fmt(w.elevator.hopperCarats)}`, M.elevX + M.elevW / 2, M.groundY - towerH - 54);
+
+      const elevUpgX = M.elevX - 4;
+      const elevUpgY = M.groundY - towerH - 48;
+      const elevUpgW = M.elevW + 8;
+      const elevUpgH = 28;
+      drawPillButton(
+        elevUpgX,
+        elevUpgY,
+        elevUpgW,
+        elevUpgH,
+        "#f59e0b",
+        "#b45309",
+        `Lv.${w.elevator.level}`,
+        `$${fmt(w.elevator.upgradeCost)}`,
+        w.cash >= w.elevator.upgradeCost
+      );
+      registerWorldHitBox(elevUpgX, elevUpgY, elevUpgW, elevUpgH, scroll, () => {
+        promptUpgrade({
+          label: `Upgrade Elevator Lv.${w.elevator.level + 1}`,
+          cost: w.elevator.upgradeCost,
+          worldX: M.elevX + M.elevW / 2,
+          worldY: M.groundY - towerH - scroll,
+          onConfirm: () => {
+            w.elevator.level++;
+            w.elevator.upgradeCost = Math.round(w.elevator.upgradeCost * 1.65);
+          }
+        });
+      });
+
+      const elevMgrX = M.elevX + 4;
+      const elevMgrY = M.groundY - 68;
+      const elevMgrW = M.elevW - 8;
+      const elevMgrH = 24;
+      drawPillButton(
+        elevMgrX,
+        elevMgrY,
+        elevMgrW,
+        elevMgrH,
+        w.elevator.hasManager ? "#16a34a" : "#475569",
+        w.elevator.hasManager ? "#15803d" : "#334155",
+        w.elevator.hasManager ? "Mgr ✓" : "Mgr",
+        w.elevator.hasManager ? null : `$${fmt(w.elevator.managerCost)}`,
+        w.elevator.hasManager || w.cash >= w.elevator.managerCost
+      );
+      if (!w.elevator.hasManager) {
+        registerWorldHitBox(elevMgrX, elevMgrY, elevMgrW, elevMgrH, scroll, () => {
+          if (w.cash >= w.elevator.managerCost) {
+            w.cash -= w.elevator.managerCost;
+            w.elevator.hasManager = true;
+            spawnBurst(M.elevX + M.elevW / 2, M.groundY - 56 - scroll, "#4ade80", 10);
+            updateTopHud();
+          } else {
+            spawnFloat(M.elevX + M.elevW / 2, M.groundY - 72 - scroll, `Need $${fmt(w.elevator.managerCost)}`, "#f87171");
+          }
+        });
+      }
+
+      const carY = M.groundY + 6 + w.elevator.yOffset;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(M.elevX + 10, carY, M.elevW - 20, 48, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      drawWorker(M.elevX + M.elevW / 2, carY + 46, "#dc2626", "#dc2626", 1, 0, false, false);
+      if (w.elevator.load > 0) {
+        ctx.fillStyle = "#0284c7";
+        ctx.font = "800 10px 'Inter', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(fmt(w.elevator.load), M.elevX + M.elevW / 2, carY + 12);
+      }
+      registerWorldHitBox(M.elevX + 8, carY, M.elevW - 16, 52, scroll, () => {
+        if (w.elevator.state === "IDLE") {
+          const readyIdx = w.shafts.findIndex((s) => s.unlocked && s.crateCarats > 0);
+          if (readyIdx !== -1) {
+            w.elevator.targetShaft = readyIdx;
+            w.elevator.targetYOffset = M.firstShaftY - M.groundY + readyIdx * M.shaftGap + 18;
+            w.elevator.state = "DESCENDING";
+          }
+        }
+      });
+
+      // Warehouse Tower
+      ctx.fillStyle = towerWall;
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(M.whX, M.groundY - towerH, M.whW, towerH, [8, 8, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = towerRoof;
+      ctx.beginPath();
+      ctx.moveTo(M.whX - 4, M.groundY - towerH);
+      ctx.lineTo(M.whX + 8, M.groundY - towerH - 14);
+      ctx.lineTo(M.whX + M.whW - 8, M.groundY - towerH - 14);
+      ctx.lineTo(M.whX + M.whW + 4, M.groundY - towerH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(M.whX + 16, M.groundY - 36, M.whW - 32, 36);
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "800 11px 'Inter', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`💎 ${fmt(w.vault.carats)}`, M.whX + M.whW / 2, M.groundY - towerH - 54);
+
+      const whUpgX = M.whX;
+      const whUpgY = M.groundY - towerH - 48;
+      const whUpgW = M.whW;
+      const whUpgH = 28;
+      drawPillButton(
+        whUpgX,
+        whUpgY,
+        whUpgW,
+        whUpgH,
+        "#f59e0b",
+        "#b45309",
+        `Lv.${w.warehouse.level}`,
+        `$${fmt(w.warehouse.upgradeCost)}`,
+        w.cash >= w.warehouse.upgradeCost
+      );
+      registerWorldHitBox(whUpgX, whUpgY, whUpgW, whUpgH, scroll, () => {
+        promptUpgrade({
+          label: `Upgrade Warehouse Lv.${w.warehouse.level + 1}`,
+          cost: w.warehouse.upgradeCost,
+          worldX: M.whX + M.whW / 2,
+          worldY: M.groundY - towerH - scroll,
+          onConfirm: () => {
+            w.warehouse.level++;
+            w.warehouse.upgradeCost = Math.round(w.warehouse.upgradeCost * 1.65);
+          }
+        });
+      });
+
+      const whMgrX = M.whX + 6;
+      const whMgrY = M.groundY - 68;
+      const whMgrW = M.whW - 12;
+      const whMgrH = 24;
+      drawPillButton(
+        whMgrX,
+        whMgrY,
+        whMgrW,
+        whMgrH,
+        w.warehouse.hasManager ? "#16a34a" : "#475569",
+        w.warehouse.hasManager ? "#15803d" : "#334155",
+        w.warehouse.hasManager ? "Mgr ✓" : "Mgr",
+        w.warehouse.hasManager ? null : `$${fmt(w.warehouse.managerCost)}`,
+        w.warehouse.hasManager || w.cash >= w.warehouse.managerCost
+      );
+      if (!w.warehouse.hasManager) {
+        registerWorldHitBox(whMgrX, whMgrY, whMgrW, whMgrH, scroll, () => {
+          if (w.cash >= w.warehouse.managerCost) {
+            w.cash -= w.warehouse.managerCost;
+            w.warehouse.hasManager = true;
+            spawnBurst(M.whX + M.whW / 2, M.groundY - 56 - scroll, "#4ade80", 10);
+            updateTopHud();
+          } else {
+            spawnFloat(M.whX + M.whW / 2, M.groundY - 72 - scroll, `Need $${fmt(w.warehouse.managerCost)}`, "#f87171");
+          }
+        });
+      }
+
+      // Surface Transporter & Minecart
+      const cartX = w.warehouse.x;
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(cartX - 18, M.groundY - 14, 18, 10);
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(cartX - 14, M.groundY - 3, 3, 0, Math.PI * 2);
+      ctx.arc(cartX - 4, M.groundY - 3, 3, 0, Math.PI * 2);
+      ctx.fill();
+      if (w.warehouse.load > 0) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(cartX - 9, M.groundY - 15, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawWorker(
+        cartX + 6,
+        M.groundY,
+        "#ea580c",
+        "#ea580c",
+        w.warehouse.state === "TO_ELEVATOR" ? -1 : 1,
+        w.warehouse.state === "TO_WAREHOUSE" || w.warehouse.state === "TO_ELEVATOR" ? STATE.time * 12 : 0,
+        false,
+        false
+      );
+      registerWorldHitBox(cartX - 24, M.groundY - 44, 46, 44, scroll, () => {
+        if (w.warehouse.state === "IDLE" && w.elevator.hopperCarats > 0) {
+          w.warehouse.state = "LOADING";
+          w.warehouse.timer = 0;
+        }
+      });
+
+      // LAYER 4: UNDERGROUND TIMBER TUNNELS & LOCKED STRATA BANNERS
+      const oreW = Math.min(240, M.shaftW * 0.34);
+      const tunnelW = M.shaftW - oreW;
+      const shaftH = 74;
+
+      w.shafts.forEach((sh, idx) => {
+        const sy = M.firstShaftY + idx * M.shaftGap;
+
+        if (!sh.unlocked) {
+          ctx.fillStyle = isCloud ? "rgba(15, 23, 42, 0.72)" : "rgba(15, 23, 42, 0.82)";
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(M.shaftStartX, sy, M.shaftW, shaftH, 12);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "800 13px 'Inter', sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(`🔒 ${sh.name}`, M.shaftStartX + 20, sy + 42);
+
+          const unlW = 92;
+          const unlH = 34;
+          const unlX = M.shaftStartX + M.shaftW - unlW - 16;
+          const unlY = sy + (shaftH - unlH) / 2;
+          drawPillButton(
+            unlX,
+            unlY,
+            unlW,
+            unlH,
+            "#3b82f6",
+            "#1d4ed8",
+            "Unlock",
+            `$${fmt(sh.unlockCost)}`,
+            w.cash >= sh.unlockCost
+          );
+          registerWorldHitBox(unlX, unlY, unlW, unlH, scroll, () => {
+            promptUpgrade({
+              label: `Unlock ${sh.name}`,
+              cost: sh.unlockCost,
+              worldX: unlX + unlW / 2,
+              worldY: unlY - scroll,
+              onConfirm: () => {
+                sh.unlocked = true;
+                sh.minerState = "WALK_TO_WALL";
+              }
+            });
+          });
+          return;
+        }
+
+        ctx.fillStyle = isCloud ? "#0c4a6e" : "#1c130d";
+        ctx.fillRect(M.shaftStartX, sy, tunnelW, shaftH);
+
+        ctx.fillStyle = isCloud ? "#38bdf8" : "#5c3a21";
+        ctx.fillRect(M.shaftStartX, sy, tunnelW, 6);
+        for (let bx = M.shaftStartX + 10; bx < M.shaftStartX + tunnelW - 10; bx += 96) {
+          ctx.fillRect(bx, sy, 6, shaftH);
+        }
+
+        const lampX = M.shaftStartX + 94;
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(lampX, sy + 6);
+        ctx.lineTo(lampX, sy + 18);
+        ctx.stroke();
+        ctx.fillStyle = "#fde047";
+        ctx.fillRect(lampX - 3, sy + 18, 6, 7);
+
+        const oreX = M.shaftStartX + tunnelW;
+        ctx.fillStyle = isCloud ? "#38bdf8" : rockPattern || "#1e293b";
+        ctx.fillRect(oreX, sy, oreW, shaftH);
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(oreX, sy, oreW, shaftH);
+
+        ctx.fillStyle = "#7dd3fc";
+        [
+          [oreX + 26, sy + 20],
+          [oreX + 68, sy + 52],
+          [oreX + oreW - 34, sy + 24],
+          [oreX + oreW - 58, sy + 56]
+        ].forEach(([dx, dy]) => {
+          ctx.beginPath();
+          ctx.moveTo(dx, dy - 5);
+          ctx.lineTo(dx + 5, dy);
+          ctx.lineTo(dx, dy + 5);
+          ctx.lineTo(dx - 5, dy);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        const crateX = M.shaftStartX + 14;
+        const crateY = sy + shaftH - 22;
+        ctx.fillStyle = "#78350f";
+        ctx.strokeStyle = "#451a03";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(crateX, crateY, 22, 22);
+        ctx.strokeRect(crateX, crateY, 22, 22);
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "800 11px 'Inter', sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`💎 ${fmt(sh.crateCarats)}`, crateX + 28, sy + shaftH - 8);
+
+        const mgrW = 62;
+        const mgrH = 24;
+        const mgrX = M.shaftStartX + 36;
+        const mgrY = sy - 27;
+        drawPillButton(
+          mgrX,
+          mgrY,
+          mgrW,
+          mgrH,
+          sh.hasManager ? "#16a34a" : "#475569",
+          sh.hasManager ? "#15803d" : "#334155",
+          sh.hasManager ? "Mgr ✓" : "Mgr",
+          sh.hasManager ? null : `$${fmt(sh.managerCost)}`,
+          sh.hasManager || w.cash >= sh.managerCost
+        );
+        if (!sh.hasManager) {
+          registerWorldHitBox(mgrX, mgrY, mgrW, mgrH, scroll, () => {
+            if (w.cash >= sh.managerCost) {
+              w.cash -= sh.managerCost;
+              sh.hasManager = true;
+              if (sh.minerState === "IDLE") sh.minerState = "WALK_TO_WALL";
+              spawnBurst(mgrX + mgrW / 2, mgrY - scroll, "#4ade80", 10);
+              updateTopHud();
+            } else {
+              spawnFloat(mgrX + mgrW / 2, mgrY - 6 - scroll, `Need $${fmt(sh.managerCost)}`, "#f87171");
+            }
+          });
+        }
+
+        const upgW = 74;
+        const upgH = 28;
+        const upgX = oreX + (oreW - upgW) / 2;
+        const upgY = sy + (shaftH - upgH) / 2;
+        drawPillButton(
+          upgX,
+          upgY,
+          upgW,
+          upgH,
+          "#f59e0b",
+          "#b45309",
+          `Lv.${sh.level}`,
+          `$${fmt(sh.upgradeCost)}`,
+          w.cash >= sh.upgradeCost
+        );
+        registerWorldHitBox(upgX, upgY, upgW, upgH, scroll, () => {
+          promptUpgrade({
+            label: `Upgrade ${sh.name} Lv.${sh.level + 1}`,
+            cost: sh.upgradeCost,
+            worldX: upgX + upgW / 2,
+            worldY: upgY - scroll,
+            onConfirm: () => {
+              sh.level++;
+              sh.upgradeCost = Math.round(sh.upgradeCost * 1.65);
+            }
+          });
+        });
+
+        const facing = sh.minerState === "WALK_TO_CRATE" ? -1 : 1;
+        drawWorker(
+          sh.minerX,
+          sy + shaftH,
+          "#2563eb",
+          "#facc15",
+          facing,
+          sh.walkPhase,
+          true,
+          true
+        );
+        registerWorldHitBox(M.shaftStartX, sy, tunnelW, shaftH, scroll, () => {
+          if (sh.minerState === "IDLE") {
+            sh.minerState = "WALK_TO_WALL";
+          }
+        });
+      });
+
+      ctx.restore();
+
+      // LAYER 5: OBJECT-POOLED PARTICLES & FLOATING TEXT (SCREEN SPACE)
+      particlePool.updateAndDraw(STATE.dt, (p, dt) => {
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          p.active = false;
+          return;
+        }
+        p.vy += 240 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        ctx.globalAlpha = 1 - p.life / p.maxLife;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+
+      floatingPool.updateAndDraw(STATE.dt, (f, dt) => {
+        f.life += dt;
+        if (f.life >= f.maxLife) {
+          f.active = false;
+          return;
+        }
+        f.y += f.vy * dt;
+        ctx.save();
+        ctx.globalAlpha = 1 - f.life / f.maxLife;
+        ctx.font = "800 13px 'Inter', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#0f172a";
+        ctx.fillText(f.text, f.x + 1, f.y + 1);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, f.x, f.y);
+        ctx.restore();
+      });
+
+      // LAYER 6: FIXED SCREEN-SPACE UI (TOP-RIGHT GLOBE ICON & SCROLL ARROWS)
+      const globeR = 23;
+      const globeCx = W - 36;
+      const globeCy = 34;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(globeCx, globeCy, globeR, 0, Math.PI * 2);
+      ctx.clip();
+
+      const gGrad = ctx.createRadialGradient(globeCx - 6, globeCy - 6, 4, globeCx, globeCy, globeR);
+      gGrad.addColorStop(0, "#38bdf8");
+      gGrad.addColorStop(1, "#0369a1");
+      ctx.fillStyle = gGrad;
+      ctx.fillRect(globeCx - globeR, globeCy - globeR, globeR * 2, globeR * 2);
+
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath();
+      ctx.arc(globeCx - 6, globeCy + 4, 9, 0, Math.PI * 2);
+      ctx.arc(globeCx + 9, globeCy + 7, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.beginPath();
+      ctx.arc(globeCx + 3, globeCy - 9, 6, 0, Math.PI * 2);
+      ctx.arc(globeCx - 3, globeCy - 8, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const readyPulse = !STATE.cloudUnlocked && canUnlockCloud();
+      ctx.strokeStyle = readyPulse ? "#fde047" : "rgba(255, 255, 255, 0.85)";
+      ctx.lineWidth = readyPulse ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(globeCx, globeCy, globeR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Golden Notification Badge when Cloud World is Ready to Unlock
+      if (readyPulse) {
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath();
+        ctx.arc(globeCx + 17, globeCy - 17, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.roundRect(globeCx - 22, globeCy + globeR - 6, 44, 13, 5);
+      ctx.fill();
+      ctx.fillStyle = readyPulse ? "#fde047" : "#f8fafc";
+      ctx.font = "800 8.5px 'Inter', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(readyPulse ? "READY!" : "ATLAS", globeCx, globeCy + globeR + 3.5);
+
+      registerHitBox(globeCx - globeR - 4, globeCy - globeR - 4, (globeR + 4) * 2, (globeR + 8) * 2, openWorldAtlas);
+
+      // Bottom-Left Vertical Camera Scroll Chevrons
+      const maxScroll = Math.max(0, M.firstShaftY + w.shafts.length * M.shaftGap + 90 - H);
+      const arrowX = 24;
+      const upY = H - 72;
+      const downY = H - 38;
+
+      ctx.strokeStyle = scroll > 0 ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.3)";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      ctx.beginPath();
+      ctx.moveTo(arrowX - 7, upY + 4);
+      ctx.lineTo(arrowX, upY - 4);
+      ctx.lineTo(arrowX + 7, upY + 4);
+      ctx.stroke();
+      registerHitBox(arrowX - 18, upY - 16, 36, 32, () => {
+        w.scrollY = Math.max(0, w.scrollY - 120);
+      });
+
+      ctx.strokeStyle = scroll < maxScroll ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.3)";
+      ctx.beginPath();
+      ctx.moveTo(arrowX - 7, downY - 4);
+      ctx.lineTo(arrowX, downY + 4);
+      ctx.lineTo(arrowX + 7, downY - 4);
+      ctx.stroke();
+      registerHitBox(arrowX - 18, downY - 16, 36, 32, () => {
+        w.scrollY = Math.min(maxScroll, w.scrollY + 120);
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 11. POINTER, WHEEL, TOUCH SCROLL & MAIN REQUESTANIMATIONFRAME LOOP
+    // --------------------------------------------------------------------------
+    function handleCanvasTap(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      for (let i = hitBoxes.length - 1; i >= 0; i--) {
+        const hb = hitBoxes[i];
+        if (x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h) {
+          hb.action();
+          return;
+        }
+      }
+    }
+
+    let pointerStartY = null;
+    let pointerStartScroll = 0;
+    let pointerMoved = false;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      pointerStartY = e.clientY;
+      pointerStartScroll = currentWorld().scrollY;
+      pointerMoved = false;
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (pointerStartY === null) return;
+      const dy = e.clientY - pointerStartY;
+      if (Math.abs(dy) > 6) {
+        pointerMoved = true;
+        const w = currentWorld();
+        const M = getMetrics();
+        const maxScroll = Math.max(0, M.firstShaftY + w.shafts.length * M.shaftGap + 90 - H);
+        w.scrollY = Math.max(0, Math.min(maxScroll, pointerStartScroll - dy));
+      }
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+      if (!pointerMoved) {
+        handleCanvasTap(e.clientX, e.clientY);
+      }
+      pointerStartY = null;
+    });
+
+    canvas.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        const w = currentWorld();
+        if (!w || !Array.isArray(w.shafts)) return;
+        const M = getMetrics();
+        const maxScroll = Math.max(0, M.firstShaftY + w.shafts.length * M.shaftGap + 90 - H);
+        w.scrollY = Math.max(0, Math.min(maxScroll, w.scrollY + e.deltaY * 0.65));
+      },
+      { passive: false }
+    );
+
+    resizeCanvas();
+    buildTerrainPatterns(ctx);
+    generateMarketOffers();
+    updateTopHud();
+
+    let lastTime = performance.now();
+    function gameLoop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+
+      updateSimulation(dt);
+      render();
+
+      if (document.getElementById("modal-map").classList.contains("open")) {
+        renderAtlasChecklist();
+        drawWorldAtlasCanvas();
+      }
+      const refreshBtn = document.getElementById("btn-refresh-offers");
+      if (refreshBtn && document.getElementById("modal-trade").classList.contains("open")) {
+        refreshBtn.textContent = `↻ New Offers (${Math.max(1, Math.ceil(STATE.market.offerTimer))}s)`;
+      }
+      requestAnimationFrame(gameLoop);
+    }
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
